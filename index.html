@@ -1,3 +1,11 @@
+Hier ist der komplette, aktuelle Code (**Version 19.0** – mit Accounts, Vereinstrennung, Moderationsrechten, Gruppen-Training, Wettkampf-Code & Trainings-QR-Codes).
+
+### Kurz-Erinnerung zum Hochladen bei GitHub:
+1. Code kopieren (oben rechts am Kasten auf das Kopier-Symbol klicken) und auf deinem PC als **`index.html`** speichern.
+2. Bei GitHub in deinem Repository **`Kegeln-Brandenburg`** auf **Add file → Upload files** klicken.
+3. Die **`index.html`** hineinziehen und unten grün auf **Commit changes** klicken (nach ca. 1 Minute ist deine Seite aktuell).
+
+```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -6,6 +14,7 @@
     <title id="page-title">Kegelkladde_SKVB</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <style>
         :root { --ratte: #e74c3c; --dark: #2c3e50; --ok: #1e8449; --blue: #1f618d; }
         body { font-family: sans-serif; margin: 10px; background: #fff; color: #000; }
@@ -25,16 +34,42 @@
         .blink-text { animation: soft-blink 0.8s infinite; color: var(--ratte); font-size: 1.4rem; line-height: 1.4; }
         @keyframes soft-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-        #setup-screen { max-width: 760px; margin: 16px auto; padding: 12px; text-align: center; position: relative; z-index: 10; }
-        .brand-logo { width: 120px; height: 120px; object-fit: contain; margin: 0 auto 6px; display: block; }
-        .setup-title { font-size: 2rem; font-weight: 800; letter-spacing: 0.04em; margin: 2px 0; }
-        .setup-subtitle { font-size: 0.86rem; font-weight: 700; letter-spacing: 0.05em; color: #333; margin-bottom: 10px; line-height: 1.35; }
+        #setup-screen { max-width: 780px; margin: 14px auto; padding: 12px; text-align: center; position: relative; z-index: 10; }
+        .brand-logo { width: 110px; height: 110px; object-fit: contain; margin: 0 auto 6px; display: block; }
+        .setup-title { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.04em; margin: 2px 0; }
+        .setup-subtitle { font-size: 0.84rem; font-weight: 700; letter-spacing: 0.05em; color: #333; margin-bottom: 10px; line-height: 1.35; }
         .cloud-pill {
             display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 4px 10px;
-            border-radius: 999px; background: #eee; border: 1px solid #bbb; margin-bottom: 14px;
+            border-radius: 999px; background: #eee; border: 1px solid #bbb; margin-bottom: 12px;
         }
         .cloud-ok { background: #d4efdf; color: #145a32; border-color: #1e8449; }
         .cloud-off { background: #fdebd0; color: #7e5109; border-color: #d68910; }
+
+        .qr-focus-card {
+            border: 3px solid var(--ok); border-radius: 16px; padding: 20px; background: #f2fbf5;
+            text-align: left; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        .qr-box-center { display: flex; justify-content: center; margin: 16px 0; }
+
+        .auth-card {
+            border: 2px solid #2c3e50; border-radius: 14px; padding: 14px; background: #f8f9fa;
+            text-align: left; margin-bottom: 14px;
+        }
+        .auth-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+        .auth-tab {
+            flex: 1; padding: 8px; border: 1.5px solid #2c3e50; border-radius: 8px;
+            background: #fff; font-weight: 700; cursor: pointer;
+        }
+        .auth-tab.active { background: #2c3e50; color: #fff; }
+        .club-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            border-top: 1px solid #ccc; padding-top: 10px; margin-top: 10px;
+        }
+        .role-pill {
+            font-size: 0.78rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: #d6eaf8; color: #1b4f72;
+        }
+        .role-admin { background: #111; color: #fff; }
+        .role-mod { background: #d4efdf; color: #145a32; }
 
         .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
         .tab-btn {
@@ -56,22 +91,24 @@
             border-radius: 10px; box-sizing: border-box; background: #fff;
         }
         .btn-start {
-            width: 100%; padding: 16px; background: #111; color: #fff; font-weight: 700;
-            border: none; border-radius: 12px; cursor: pointer; font-size: 1.1rem; margin-top: 8px;
+            width: 100%; padding: 15px; background: #111; color: #fff; font-weight: 700;
+            border: none; border-radius: 12px; cursor: pointer; font-size: 1.05rem; margin-top: 8px;
         }
         .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+        .btn-green { background: var(--ok); color: #fff; }
         .setup-footer { margin-top: 16px; font-size: 0.85rem; color: #555; line-height: 1.45; }
 
         .join-box {
-            border: 2.5px solid var(--blue); border-radius: 14px; padding: 14px; background: #f4f8fb; margin-bottom: 16px;
+            border: 2.5px solid var(--blue); border-radius: 14px; padding: 14px; background: #f4f8fb;
+            margin-bottom: 14px; text-align: left;
         }
         .join-row { display: flex; gap: 8px; align-items: stretch; }
         .join-row input {
-            flex: 1; padding: 12px; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.16em;
-            text-align: center; border: 2px solid var(--blue); border-radius: 10px;
+            flex: 1; padding: 11px; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.14em;
+            text-align: center; border: 2px solid var(--blue); border-radius: 10px; text-transform: uppercase;
         }
         .join-row button {
-            padding: 12px 18px; background: var(--blue); color: #fff; border: none; border-radius: 10px;
+            padding: 11px 18px; background: var(--blue); color: #fff; border: none; border-radius: 10px;
             font-weight: 800; font-size: 1rem; cursor: pointer;
         }
         .recent-events-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -92,7 +129,7 @@
 
         #main-app, #comp-hub, #report-view { display: none; }
         .no-print { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
-        .btn-nav { padding: 11px 14px; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-weight: bold; background: #eee; }
+        .btn-nav { padding: 10px 13px; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-weight: bold; background: #eee; }
         .btn-dark { background: #111; color: #fff; }
         .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
         .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
@@ -149,14 +186,24 @@
             display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
             padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 6px; background: #fafafa;
         }
+        .player-chip {
+            display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid #ccc;
+            border-radius: 6px; padding: 3px 6px; margin: 2px 4px 2px 0; font-size: 0.85rem;
+        }
         @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
 
         .print-comment-area { display: none; margin-top: 20px; padding: 15px; border: 1px solid #000; font-style: italic; }
 
         @media print {
-            .no-print, #setup-screen, #comp-hub, #custom-alert, #modal-overlay, .code-banner { display: none !important; }
+            .no-print, #setup-screen, #comp-hub, #custom-alert, #modal-overlay, #qr-modal, .code-banner { display: none !important; }
             .scroll-area { overflow: visible; border: none; }
             .print-comment-area { display: block; }
+            body.printing-qr > *:not(#qr-modal) { display: none !important; }
+            body.printing-qr #qr-modal {
+                position: static !important; background: #fff !important; display: flex !important;
+                justify-content: center; align-items: flex-start; padding-top: 30px;
+            }
+            body.printing-qr #qr-modal .no-print { display: none !important; }
         }
     </style>
 </head>
@@ -176,56 +223,25 @@
     <div class="setup-subtitle">SPORTKEGLER- UND BOWLINGVERBAND E. V.<br>KEGELKLADDE</div>
     <div id="cloud-status-pill" class="cloud-pill">⏳ Verbinde mit Cloud...</div>
 
-    <div class="mode-tabs" role="tablist">
-        <button type="button" id="tab-single" class="tab-btn active" onclick="switchSetupTab('single')">🎳 Einzel / Training</button>
-        <button type="button" id="tab-comp" class="tab-btn" onclick="switchSetupTab('comp')">🏆 Wettkampf</button>
-        <button type="button" id="tab-stats" class="tab-btn" onclick="switchSetupTab('stats')">📊 Verein & Statistik</button>
-    </div>
+    <!-- QR-TRAININGS-SCHREIBER ANSICHT (WIRD BEIM SCANNEN DES KEGLER-QR-CODES GEÖFFNET) -->
+    <div id="qr-training-box" class="qr-focus-card" style="display:none;">
+        <div style="font-size:0.85rem; font-weight:800; color:#145a32; text-transform:uppercase;">📱 Trainings-QR-Code erkannt</div>
+        <h2 style="margin:6px 0 4px;" id="qr-target-name">-</h2>
+        <div style="color:#333; margin-bottom:14px;" id="qr-target-meta">-</div>
 
-    <!-- EINZEL / TRAINING SETUP -->
-    <div id="panel-single" class="setup-card">
-        <div class="form-group">
-            <label for="single-player-preset">Gespeicherten Kegler wählen (optional):</label>
-            <select id="single-player-preset" onchange="applySinglePreset()">
-                <option value="">-- Freie Eingabe / Gast --</option>
-            </select>
-        </div>
         <div class="form-row-2">
             <div class="form-group">
-                <label for="player-name">Kegler:</label>
-                <input type="text" id="player-name" placeholder="Name eingeben...">
-            </div>
-            <div class="form-group">
-                <label for="club-name">Verein:</label>
-                <input type="text" id="club-name" placeholder="Verein eingeben..." value="SV Rogäsen">
-            </div>
-        </div>
-        <div class="form-row-2">
-            <div class="form-group">
-                <label for="single-event-type">Anlass:</label>
-                <select id="single-event-type">
-                    <option value="training" selected>Training</option>
-                    <option value="single">Einzelwettkampf / Test</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="single-location">Spielort:</label>
-                <input type="text" id="single-location" placeholder="z. B. Kegelbahn Rogäsen" value="Kegelbahn Rogäsen">
-            </div>
-        </div>
-        <div class="form-row-2">
-            <div class="form-group">
-                <label for="game-mode">Spielmodus wählen:</label>
-                <select id="game-mode" onchange="updateLaneSelection()">
+                <label for="qr-mode">Trainingsmodus:</label>
+                <select id="qr-mode" onchange="updateQrLaneSelection()">
                     <option value="dreibahn" selected>Dreibahn (Bohle / Schere / Classic)</option>
                     <option value="100">100 Wurf (2 Bahnen)</option>
                     <option value="120-2">120 Wurf (2 Bahnen)</option>
                     <option value="120-4">120 Wurf (4 Bahnen)</option>
                 </select>
             </div>
-            <div class="form-group" id="start-lane-group">
-                <label for="start-lane-select">Startbahn:</label>
-                <select id="start-lane-select">
+            <div class="form-group" id="qr-lane-group">
+                <label for="qr-start-lane">Startbahn:</label>
+                <select id="qr-start-lane">
                     <option value="1">Bahn 1</option>
                     <option value="2">Bahn 2</option>
                     <option value="3">Bahn 3</option>
@@ -233,196 +249,340 @@
                 </select>
             </div>
         </div>
-        <button type="button" class="btn-start" onclick="startApp()">🎳 SPIEL STARTEN</button>
+        <div class="form-group">
+            <label for="qr-location">Spielort:</label>
+            <input type="text" id="qr-location" placeholder="z. B. Kegelbahn Rogäsen" value="Kegelbahn Rogäsen">
+        </div>
+        <button type="button" class="btn-start btn-green" onclick="startQrTraining()">🎳 TRAINING FÜR DIESEN KEGLER SCHREIBEN</button>
+        <button type="button" class="btn-nav" style="width:100%; margin-top:8px;" onclick="exitQrTrainingMode()">Zur normalen Startseite wechseln</button>
     </div>
 
-    <!-- WETTKAMPF SETUP -->
-    <div id="panel-comp" class="setup-card" style="display:none;">
+    <div id="normal-setup-wrap">
+        <!-- KONTO & VEREINSAUSWAHL -->
+        <div class="auth-card" id="auth-card">
+            <div id="auth-logged-out">
+                <div class="auth-tabs">
+                    <button type="button" id="auth-tab-login" class="auth-tab active" onclick="switchAuthMode('login')">🔑 Anmelden</button>
+                    <button type="button" id="auth-tab-reg" class="auth-tab" onclick="switchAuthMode('register')">✨ Account erstellen</button>
+                </div>
+                <div id="auth-name-wrap" class="form-group" style="display:none; margin-bottom:8px;">
+                    <label for="auth-name">Dein Name:</label>
+                    <input type="text" id="auth-name" placeholder="z. B. Max Mustermann">
+                </div>
+                <div class="form-row-2">
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label for="auth-email">E-Mail:</label>
+                        <input type="email" id="auth-email" placeholder="name@beispiel.de">
+                    </div>
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label for="auth-password">Passwort:</label>
+                        <input type="password" id="auth-password" placeholder="Mind. 6 Zeichen">
+                    </div>
+                </div>
+                <button type="button" id="auth-submit-btn" class="btn-start" style="padding:11px;" onclick="submitAuth()">Anmelden</button>
+                <div style="font-size:0.8rem; color:#555; margin-top:8px;">
+                    ℹ️ Ohne Account mitschreiben? Entweder einen <strong>Trainings-QR-Code des Keglers</strong> mit der Kamera scannen oder unten den <strong>6-stelligen Session-Code</strong> eingeben.
+                </div>
+            </div>
+
+            <div id="auth-logged-in" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        👤 <strong id="user-display-name"></strong> <small id="user-display-email" style="color:#555;"></small>
+                    </div>
+                    <button type="button" class="btn-nav btn-sm" onclick="logoutUser()">Abmelden</button>
+                </div>
+                <div class="club-bar">
+                    <div style="flex:1; min-width:210px;">
+                        <label for="active-club-select" style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Aktiver Verein (Datenschutz-Bereich):</label>
+                        <select id="active-club-select" onchange="onActiveClubChange()" style="width:100%; padding:8px; border:1.5px solid #333; border-radius:8px; font-weight:700;"></select>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end;">
+                        <span id="active-role-badge" class="role-pill"></span>
+                        <button type="button" class="btn-nav btn-sm btn-dark" onclick="promptCreateClub()">+ Verein gründen</button>
+                        <button type="button" class="btn-nav btn-sm btn-blue" onclick="promptJoinClub()">🔑 Verein per Code</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIREKT-BEITRITT PER CODE -->
         <div class="join-box">
             <label for="join-code-input" style="display:block; font-weight:800; margin-bottom:6px; color:#1b4f72;">
-                📱 Laufendem Wettkampf auf anderem Gerät beitreten:
+                📱 Training oder Wettkampf per 6-stelligem Code mitschreiben:
             </label>
             <div class="join-row">
                 <input type="text" id="join-code-input" maxlength="6" placeholder="6-stelliger Code" inputmode="numeric">
-                <button type="button" onclick="joinCompetitionByCode()">Beitreten</button>
+                <button type="button" onclick="joinRoomByCode()">Beitreten</button>
             </div>
             <div id="recent-comps-box" class="recent-events-list"></div>
         </div>
 
-        <h3 style="margin: 0 0 12px;">Neuen Wettkampf anlegen</h3>
-        <div class="form-group">
-            <label for="comp-location">Spielort:</label>
-            <input type="text" id="comp-location" placeholder="z. B. Kegelbahn Rogäsen">
+        <div class="mode-tabs" role="tablist">
+            <button type="button" id="tab-single" class="tab-btn active" onclick="switchSetupTab('single')">🎳 Einzel / Training</button>
+            <button type="button" id="tab-comp" class="tab-btn" onclick="switchSetupTab('comp')">🏆 Wettkampf</button>
+            <button type="button" id="tab-stats" class="tab-btn" onclick="switchSetupTab('stats')">📊 Verein & Statistik</button>
         </div>
-        <div class="form-row-2">
+
+        <!-- EINZEL / TRAINING SETUP -->
+        <div id="panel-single" class="setup-card">
             <div class="form-group">
-                <label for="comp-mode">Spielmodus:</label>
-                <select id="comp-mode" onchange="updateCompLaneSelection()">
-                    <option value="dreibahn" selected>Dreibahn (Bohle / Schere / Classic)</option>
-                    <option value="100">100 Wurf (2 Bahnen)</option>
-                    <option value="120-2">120 Wurf (2 Bahnen)</option>
-                    <option value="120-4">120 Wurf (4 Bahnen)</option>
+                <label for="single-player-preset">Gespeicherten Kegler des Vereins wählen (optional):</label>
+                <select id="single-player-preset" onchange="applySinglePreset()">
+                    <option value="">-- Freie Eingabe / Gast --</option>
                 </select>
             </div>
-            <div class="form-group">
-                <label for="comp-team-count">Anzahl Mannschaften (max. 4):</label>
-                <select id="comp-team-count" onchange="renderTeamInputs()">
-                    <option value="2">2 Mannschaften</option>
-                    <option value="3">3 Mannschaften</option>
-                    <option value="4" selected>4 Mannschaften</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="form-group" id="comp-lane-group">
-            <label for="comp-start-lane">Startbahn:</label>
-            <select id="comp-start-lane">
-                <option value="1">Bahn 1</option>
-                <option value="2">Bahn 2</option>
-                <option value="3">Bahn 3</option>
-                <option value="4">Bahn 4</option>
-            </select>
-        </div>
-
-        <div id="comp-teams-container"></div>
-
-        <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN & CODE ERZEUGEN</button>
-    </div>
-
-    <!-- VEREIN & STATISTIK -->
-    <div id="panel-stats" style="display:none; text-align:left;">
-        <div class="setup-card">
-            <h3 style="margin-top:0;">📈 Auswertungen & Entwicklung</h3>
-            <div class="form-row-3">
+            <div class="form-row-2">
                 <div class="form-group">
-                    <label for="stat-filter-player">Kegler:</label>
-                    <select id="stat-filter-player" onchange="renderStatistics()">
-                        <option value="">Alle Kegler</option>
+                    <label for="player-name">Kegler:</label>
+                    <input type="text" id="player-name" placeholder="Name eingeben...">
+                </div>
+                <div class="form-group">
+                    <label for="club-name">Verein:</label>
+                    <input type="text" id="club-name" placeholder="Verein eingeben..." value="SV Rogäsen">
+                </div>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="single-event-type">Anlass:</label>
+                    <select id="single-event-type">
+                        <option value="training" selected>Training</option>
+                        <option value="single">Einzelwettkampf / Test</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="stat-filter-type">Art:</label>
-                    <select id="stat-filter-type" onchange="renderStatistics()">
-                        <option value="">Alle (Training + Wettkampf)</option>
-                        <option value="competition">Nur Wettkampf</option>
-                        <option value="training">Nur Training</option>
-                        <option value="single">Nur Einzeltest</option>
-                    </select>
+                    <label for="single-location">Spielort:</label>
+                    <input type="text" id="single-location" placeholder="z. B. Kegelbahn Rogäsen" value="Kegelbahn Rogäsen">
                 </div>
+            </div>
+            <div class="form-row-2">
                 <div class="form-group">
-                    <label for="stat-filter-mode">Modus:</label>
-                    <select id="stat-filter-mode" onchange="renderStatistics()">
-                        <option value="">Alle Modi</option>
-                        <option value="dreibahn">Dreibahn</option>
-                        <option value="100">100 Wurf</option>
+                    <label for="game-mode">Spielmodus wählen:</label>
+                    <select id="game-mode" onchange="updateLaneSelection()">
+                        <option value="dreibahn" selected>Dreibahn (Bohle / Schere / Classic)</option>
+                        <option value="100">100 Wurf (2 Bahnen)</option>
                         <option value="120-2">120 Wurf (2 Bahnen)</option>
                         <option value="120-4">120 Wurf (4 Bahnen)</option>
                     </select>
                 </div>
+                <div class="form-group" id="start-lane-group">
+                    <label for="start-lane-select">Startbahn:</label>
+                    <select id="start-lane-select">
+                        <option value="1">Bahn 1</option>
+                        <option value="2">Bahn 2</option>
+                        <option value="3">Bahn 3</option>
+                        <option value="4">Bahn 4</option>
+                    </select>
+                </div>
             </div>
+            <button type="button" class="btn-start" onclick="startApp()">🎳 EINZELBLATT STARTEN</button>
+            <button type="button" class="btn-start btn-blue" onclick="startTrainingSession()">👥 GRUPPEN-TRAINING MIT CODE STARTEN (für mehrere Kegler/Schreiber)</button>
+        </div>
+
+        <!-- WETTKAMPF SETUP -->
+        <div id="panel-comp" class="setup-card" style="display:none;">
+            <h3 style="margin: 0 0 12px;">Neuen Wettkampf anlegen</h3>
             <div class="form-group">
-                <label for="stat-filter-location">Spielort:</label>
-                <select id="stat-filter-location" onchange="renderStatistics()">
-                    <option value="">Alle Spielorte</option>
+                <label for="comp-location">Spielort:</label>
+                <input type="text" id="comp-location" placeholder="z. B. Kegelbahn Rogäsen">
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="comp-mode">Spielmodus:</label>
+                    <select id="comp-mode" onchange="updateCompLaneSelection()">
+                        <option value="dreibahn" selected>Dreibahn (Bohle / Schere / Classic)</option>
+                        <option value="100">100 Wurf (2 Bahnen)</option>
+                        <option value="120-2">120 Wurf (2 Bahnen)</option>
+                        <option value="120-4">120 Wurf (4 Bahnen)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="comp-team-count">Anzahl Mannschaften (max. 4):</label>
+                    <select id="comp-team-count" onchange="renderTeamInputs()">
+                        <option value="2">2 Mannschaften</option>
+                        <option value="3">3 Mannschaften</option>
+                        <option value="4" selected>4 Mannschaften</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" id="comp-lane-group">
+                <label for="comp-start-lane">Startbahn:</label>
+                <select id="comp-start-lane">
+                    <option value="1">Bahn 1</option>
+                    <option value="2">Bahn 2</option>
+                    <option value="3">Bahn 3</option>
+                    <option value="4">Bahn 4</option>
                 </select>
             </div>
 
-            <div class="kpi-grid" id="stats-kpi-grid"></div>
-            <div id="stats-db-avg" style="display:none; font-size:0.9rem; font-weight:700; margin-bottom:10px; padding:8px; border:1px solid #bbb; border-radius:8px; background:#f8f9fa;"></div>
+            <div id="comp-teams-container"></div>
 
-            <div class="chart-wrap">
-                <canvas id="stats-chart"></canvas>
-            </div>
-
-            <h4 style="margin:14px 0 6px;">Vergleich nach Spielort (Kegelbahn)</h4>
-            <div class="scroll-area">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Spielort</th>
-                            <th>Spiele</th>
-                            <th>Ø Holz</th>
-                            <th>Bestwert</th>
-                            <th>Ø Ratten</th>
-                        </tr>
-                    </thead>
-                    <tbody id="stats-location-tbody"></tbody>
-                </table>
-            </div>
-
-            <h4 style="margin:16px 0 6px;">Gespeicherte Spiele & Trainings</h4>
-            <div class="scroll-area">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Datum</th>
-                            <th>Art</th>
-                            <th>Kegler</th>
-                            <th>Team / Verein</th>
-                            <th>Spielort</th>
-                            <th>Modus</th>
-                            <th>Holz</th>
-                            <th>+/-</th>
-                            <th>Ratten</th>
-                            <th>Aktion</th>
-                        </tr>
-                    </thead>
-                    <tbody id="stats-history-tbody"></tbody>
-                </table>
-            </div>
+            <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN & CODE ERZEUGEN</button>
         </div>
 
-        <div class="setup-card">
-            <h3 style="margin-top:0;">👥 Mannschafts- & Spielerverwaltung</h3>
-            <div class="form-row-2">
-                <div class="form-group">
-                    <label for="new-team-name">Neue Mannschaft:</label>
-                    <div style="display:flex; gap:6px;">
-                        <input type="text" id="new-team-name" placeholder="z. B. SV Rogäsen I">
-                        <button type="button" class="btn-nav btn-dark" onclick="createCloudTeam()">+ Anlegen</button>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="new-team-club">Verein:</label>
-                    <input type="text" id="new-team-club" value="SV Rogäsen">
-                </div>
+        <!-- VEREIN & STATISTIK -->
+        <div id="panel-stats" style="display:none; text-align:left;">
+            <div id="stats-need-auth" class="setup-card" style="text-align:center;">
+                <strong>🔒 Geschützter Vereinsbereich</strong><br>
+                <p style="color:#555; margin-bottom:0;">Bitte oben anmelden oder einen Account erstellen, um deine Vereins-Auswertungen, Mannschaften, Trainings-QR-Codes und Moderationsrechte zu öffnen.</p>
             </div>
 
-            <div class="form-row-2" style="border-top:1px solid #ddd; padding-top:12px;">
-                <div class="form-group">
-                    <label for="new-player-name">Neuen Kegler hinzufügen:</label>
-                    <input type="text" id="new-player-name" placeholder="Vor- und Nachname">
-                </div>
-                <div class="form-group">
-                    <label for="new-player-team">Mannschaft zuordnen:</label>
-                    <div style="display:flex; gap:6px;">
-                        <select id="new-player-team"></select>
-                        <button type="button" class="btn-nav btn-ok" onclick="createCloudPlayer()">+ Speichern</button>
+            <div id="stats-authed-wrap" style="display:none;">
+                <div class="setup-card">
+                    <h3 style="margin-top:0;">📈 Auswertungen & Entwicklung (<span id="stats-scope-label"></span>)</h3>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label for="stat-filter-player">Kegler:</label>
+                            <select id="stat-filter-player" onchange="renderStatistics()">
+                                <option value="">Alle Kegler</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="stat-filter-type">Art:</label>
+                            <select id="stat-filter-type" onchange="renderStatistics()">
+                                <option value="">Alle (Training + Wettkampf)</option>
+                                <option value="competition">Nur Wettkampf</option>
+                                <option value="training">Nur Training</option>
+                                <option value="single">Nur Einzeltest</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="stat-filter-mode">Modus:</label>
+                            <select id="stat-filter-mode" onchange="renderStatistics()">
+                                <option value="">Alle Modi</option>
+                                <option value="dreibahn">Dreibahn</option>
+                                <option value="100">100 Wurf</option>
+                                <option value="120-2">120 Wurf (2 Bahnen)</option>
+                                <option value="120-4">120 Wurf (4 Bahnen)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="stat-filter-location">Spielort:</label>
+                        <select id="stat-filter-location" onchange="renderStatistics()">
+                            <option value="">Alle Spielorte</option>
+                        </select>
+                    </div>
+
+                    <div class="kpi-grid" id="stats-kpi-grid"></div>
+                    <div id="stats-db-avg" style="display:none; font-size:0.9rem; font-weight:700; margin-bottom:10px; padding:8px; border:1px solid #bbb; border-radius:8px; background:#f8f9fa;"></div>
+
+                    <div class="chart-wrap">
+                        <canvas id="stats-chart"></canvas>
+                    </div>
+
+                    <h4 style="margin:14px 0 6px;">Vergleich nach Spielort (Kegelbahn)</h4>
+                    <div class="scroll-area">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Spielort</th>
+                                    <th>Spiele</th>
+                                    <th>Ø Holz</th>
+                                    <th>Bestwert</th>
+                                    <th>Ø Ratten</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stats-location-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="margin:16px 0 6px;">Gespeicherte Spiele & Trainings</h4>
+                    <div class="scroll-area">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Datum</th>
+                                    <th>Art</th>
+                                    <th>Kegler</th>
+                                    <th>Team / Verein</th>
+                                    <th>Spielort</th>
+                                    <th>Modus</th>
+                                    <th>Holz</th>
+                                    <th>+/-</th>
+                                    <th>Ratten</th>
+                                    <th>Aktion</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stats-history-tbody"></tbody>
+                        </table>
                     </div>
                 </div>
-            </div>
 
-            <div id="roster-list" style="margin-top:10px;"></div>
+                <!-- VEREINSVERWALTUNG & MODERATIONSRECHTE -->
+                <div class="setup-card" id="club-admin-card" style="display:none;">
+                    <h3 style="margin-top:0;">⚙️ Vereinsverwaltung, Trainings-QR & Rechte</h3>
+
+                    <div id="mod-only-controls" style="display:none;">
+                        <div class="form-row-2" style="background:#f4f8fb; padding:12px; border-radius:10px; border:1px solid #c5d6e6; margin-bottom:14px;">
+                            <div>
+                                <label for="edit-club-name" style="font-weight:700; display:block; margin-bottom:4px;">Vereinsname:</label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="text" id="edit-club-name" style="flex:1; padding:8px; border:1px solid #666; border-radius:8px;">
+                                    <button type="button" class="btn-nav btn-dark" onclick="renameActiveClub()">Speichern</button>
+                                </div>
+                            </div>
+                            <div>
+                                <span style="font-weight:700; display:block; margin-bottom:4px;">Vereins-Einladungscode (für Schreiber):</span>
+                                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                    <strong id="club-invite-code-display" style="font-size:1.15rem; letter-spacing:0.08em; color:#1f618d;">-</strong>
+                                    <button type="button" class="btn-nav btn-sm" onclick="copyClubInviteCode()">📋 Kopieren</button>
+                                    <button type="button" class="btn-nav btn-sm" onclick="regenClubInviteCode()">🔄 Neu</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="new-team-name">Neue Mannschaft:</label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="text" id="new-team-name" placeholder="z. B. SV Rogäsen I">
+                                    <button type="button" class="btn-nav btn-dark" onclick="createCloudTeam()">+ Anlegen</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-player-name">Neuen Kegler hinzufügen:</label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="text" id="new-player-name" placeholder="Vor- und Nachname">
+                                    <select id="new-player-team"></select>
+                                    <button type="button" class="btn-nav btn-ok" onclick="createCloudPlayer()">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="writer-only-hint" style="display:none; padding:10px; background:#f9f9f9; border:1px solid #ddd; border-radius:8px; margin-bottom:12px; font-size:0.9rem;">
+                        ℹ️ Du bist in diesem Verein als <strong>Schreiber</strong> eingetragen. Du kannst Trainings und Wettkämpfe für alle Spieler eintragen; nur Admins/Moderatoren können Spieler oder Rechte ändern.
+                    </div>
+
+                    <h4 style="margin:10px 0 6px;">Mannschaften, Kegler & Trainings-QR-Codes</h4>
+                    <div id="roster-list" style="margin-bottom:14px;"></div>
+
+                    <h4 style="margin:14px 0 6px;">Mitglieder & Moderationsrechte</h4>
+                    <div id="members-list"></div>
+                </div>
+            </div>
         </div>
     </div>
 
     <div class="setup-footer">
         SV Rogäsen e. V. • SKVB Brandenburg<br>
-        Version 17.0 (Cloud & Statistik)
+        Version 19.0 (Trainings-QR-Code & Vereinstrennung)
     </div>
 </div>
 
-<!-- WETTKAMPF-ÜBERSICHT (HUB) -->
+<!-- WETTKAMPF- / GRUPPENTRAINING-ÜBERSICHT (HUB) -->
 <div id="comp-hub">
     <div class="no-print">
         <button type="button" class="btn-nav" onclick="leaveCompetition()">⬅ Startseite</button>
         <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
-        <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openReportView()">📊 Gesamttabelle & Spielbericht</button>
+        <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openReportView()">📊 Gesamttabelle & Bericht</button>
     </div>
 
     <div id="hub-code-banner" class="code-banner">
         <div>
-            <div style="font-size:0.82rem; font-weight:700; color:#444;">WETTKAMPF-CODE (für weitere Handys/Tablets):</div>
+            <div style="font-size:0.82rem; font-weight:700; color:#444;">SESSION-CODE (für weitere Schreiber-Handys/Tablets):</div>
             <div class="code-digits" id="hub-room-code">------</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -435,7 +595,7 @@
         <div class="header-brand">
             <img src="SKVB_logo_neu.png" alt="SKVB Logo" class="header-logo">
             <div>
-                <strong style="font-size:1.3rem;">WETTKAMPF-ÜBERSICHT</strong><br>
+                <strong id="hub-title" style="font-size:1.3rem;">WETTKAMPF-ÜBERSICHT</strong><br>
                 <span id="hub-info" style="font-size:0.9rem; color:#444;"></span>
             </div>
         </div>
@@ -519,7 +679,7 @@
         <div class="header-brand">
             <img src="SKVB_logo_neu.png" alt="SKVB Logo" class="header-logo">
             <div>
-                <strong style="font-size:1.35rem;">OFFIZIELLER SPIELBERICHT</strong><br>
+                <strong id="report-main-title" style="font-size:1.35rem;">OFFIZIELLER SPIELBERICHT</strong><br>
                 <span id="report-subtitle" style="font-size:0.9rem; color:#444;"></span>
             </div>
         </div>
@@ -582,13 +742,32 @@
     </div>
 </div>
 
-<!-- MODAL -->
+<!-- PDF MODAL -->
 <div id="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:100; justify-content:center; align-items:center;">
     <div style="background:white; padding:25px; border-radius:10px; width:90%; max-width:450px; text-align:center; border:3px solid #000;">
         <h3 style="margin-top:0">Drucken / PDF erstellen</h3>
         <textarea id="final-comment-input" rows="4" style="width:100%; box-sizing:border-box; margin-bottom:15px; border:2px solid #000; padding:10px;" placeholder="Bemerkungen zum Spiel / Wettkampf..."></textarea>
         <button type="button" class="btn-start" onclick="generatePDF()">JETZT PDF ERSTELLEN</button>
         <button type="button" onclick="document.getElementById('modal-overlay').style.display='none'" style="width:100%; border:none; margin-top:10px; cursor:pointer; color:red; background:none;">Abbrechen</button>
+    </div>
+</div>
+
+<!-- KEGLER TRAININGS-QR-MODAL -->
+<div id="qr-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:150; justify-content:center; align-items:center;" onclick="closeQrModal()">
+    <div style="background:white; padding:24px; border-radius:14px; width:90%; max-width:380px; text-align:center; border:3px solid #111;" onclick="event.stopPropagation()">
+        <div style="font-size:0.8rem; font-weight:800; color:#1e8449; letter-spacing:0.05em;">TRAININGS-QR-CODE (NUR TRAINING)</div>
+        <h3 id="qr-modal-name" style="margin:6px 0 2px;">-</h3>
+        <div id="qr-modal-club" style="font-size:0.9rem; color:#555; margin-bottom:10px;">-</div>
+        <div id="qr-canvas-box" class="qr-box-center"></div>
+        <div style="font-size:0.82rem; color:#444; line-height:1.35; margin-bottom:12px;">
+            Schreiber scannt diesen Code mit der Handy-Kamera und kann <strong>ohne Anmeldung</strong> ein Training für diesen Kegler schreiben.
+        </div>
+        <div class="no-print" style="flex-direction:column;">
+            <button type="button" class="btn-nav btn-dark" onclick="printPlayerQr()">🖨️ QR-Code drucken</button>
+            <button type="button" class="btn-nav btn-blue" onclick="copyPlayerQrLink()">📋 Trainings-Link kopieren</button>
+            <button type="button" id="qr-regen-btn" class="btn-nav" style="display:none;" onclick="regenerateCurrentPlayerQr()">🔄 Neuen QR-Code erzeugen (alten sperren)</button>
+            <button type="button" class="btn-nav" onclick="closeQrModal()">Schließen</button>
+        </div>
     </div>
 </div>
 
@@ -599,14 +778,16 @@
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
         : null;
 
-    const STATE_KEY = 'skvb_kladde_state_v2';
+    const STATE_KEY = 'skvb_kladde_state_v4';
     const DEVICE_KEY = 'skvb_device_id';
+    const ACTIVE_CLUB_KEY = 'skvb_active_club_id';
     const MODE_LABELS = {
         "dreibahn": "Dreibahn (Bohle / Schere / Classic)",
         "100": "100 Wurf (2 Bahnen)",
         "120-2": "120 Wurf (2 Bahnen)",
         "120-4": "120 Wurf (4 Bahnen)"
     };
+    const ROLE_LABELS = { admin: "Admin", moderator: "Moderator", writer: "Schreiber" };
 
     function getDeviceId() {
         try {
@@ -623,6 +804,17 @@
     const deviceId = getDeviceId();
 
     let initialized = false;
+    let authMode = 'login';
+    let currentUser = null;
+    let currentProfile = null;
+    let myClubs = [];
+    let activeClubId = '';
+    let activeClubRole = null;
+
+    let qrTargetPlayer = null;
+    let qrSession = null;
+    let activeQrModalPlayerId = null;
+
     let currentView = "setup";
     let config = { name: "", club: "", mode: "", start: 1, location: "", eventType: "training", playerId: null, order: [], comment: "" };
     let singleBuffer = { warmup: ["", "", "", "", ""], throws: [], eventId: null, gameId: null };
@@ -634,6 +826,8 @@
     let comp = {
         eventId: null,
         roomCode: "",
+        eventType: "competition",
+        clubId: null,
         mode: "dreibahn",
         start: 1,
         location: "",
@@ -646,6 +840,7 @@
 
     let clubTeams = [];
     let clubPlayers = [];
+    let clubMembers = [];
     let allStatsGames = [];
     let statsChartInstance = null;
     let realtimeChannel = null;
@@ -665,27 +860,22 @@
         try {
             if (localStorage.getItem('kegel_name')) document.getElementById('player-name').value = localStorage.getItem('kegel_name');
             if (localStorage.getItem('kegel_club')) document.getElementById('club-name').value = localStorage.getItem('kegel_club');
+            activeClubId = localStorage.getItem(ACTIVE_CLUB_KEY) || '';
         } catch (e) {}
 
         updateLaneSelection();
         updateCompLaneSelection();
+        updateQrLaneSelection();
         renderTeamInputs();
 
         window.addEventListener('keydown', (e) => { if (isAlertActive && e.key === "Enter") closeAlert(); });
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && comp.eventId && (currentView === 'hub' || currentView === 'report')) {
+            if (document.visibilityState === 'visible' && comp.roomCode && (currentView === 'hub' || currentView === 'report')) {
                 refreshCompetitionFromCloud(true);
             }
         });
 
-        loadMasterData().then(() => {
-            const urlCode = new URLSearchParams(window.location.search).get('code');
-            if (urlCode && /^\d{6}$/.test(urlCode.trim())) {
-                joinCompetitionByCode(urlCode.trim());
-            } else {
-                restoreState();
-            }
-        });
+        bootCloudSession();
     }
 
     document.addEventListener('DOMContentLoaded', initSetup);
@@ -698,28 +888,392 @@
         el.innerText = text;
     }
 
-    async function loadMasterData() {
+    async function bootCloudSession() {
         if (!db) {
             setCloudStatus(false, '🟡 Offline (nur lokal)');
             return;
         }
         try {
-            const [tRes, pRes, evRes] = await Promise.all([
-                db.from('teams').select('*').order('name'),
-                db.from('players').select('*').eq('active', true).order('name'),
-                db.from('events').select('id, room_code, location, mode, event_date, created_at')
-                    .eq('event_type', 'competition').order('created_at', { ascending: false }).limit(5)
-            ]);
+            const { data: { session }, error } = await db.auth.getSession();
+            if (error) throw error;
+            currentUser = session?.user || null;
+            setCloudStatus(true, currentUser ? '🟢 Cloud aktiv & angemeldet' : '🟢 Cloud bereit (Gast / Nicht angemeldet)');
+            await refreshAuthAndClubs();
 
-            if (tRes.error) throw tRes.error;
-            clubTeams = tRes.data || [];
-            clubPlayers = pRes.data || [];
-            setCloudStatus(true, '🟢 Cloud verbunden (Live-Sync aktiv)');
-            populateMasterSelects();
-            renderRecentCompetitions(evRes.data || []);
+            const params = new URLSearchParams(window.location.search);
+            const trainToken = params.get('train');
+            const urlCode = params.get('code');
+
+            if (trainToken && trainToken.trim()) {
+                await openQrTrainingLanding(trainToken.trim());
+            } else if (urlCode && urlCode.trim().length >= 6) {
+                joinRoomByCode(urlCode.trim());
+            } else {
+                restoreState();
+            }
         } catch (err) {
             console.warn('Cloud-Init:', err);
-            setCloudStatus(false, '🟡 Cloud nicht erreichbar (Offline-Modus)');
+            setCloudStatus(false, '🟡 Cloud nicht erreichbar');
+        }
+    }
+
+    // --- QR-CODE FÜR EINZEL-TRAINING ---
+    async function openQrTrainingLanding(token) {
+        if (!db) return alert('Keine Cloud-Verbindung verfügbar.');
+        try {
+            const { data, error } = await db.rpc('get_player_by_training_token', { p_token: token });
+            if (error) throw error;
+            if (!data) {
+                alert('Dieser Trainings-QR-Code ist ungültig oder wurde gesperrt.');
+                window.history.replaceState({}, '', window.location.pathname);
+                return;
+            }
+            qrTargetPlayer = { ...data, token };
+            document.getElementById('qr-target-name').innerText = data.player_name;
+            document.getElementById('qr-target-meta').innerText = `${data.team_name} · ${data.club_name} (nur Training)`;
+            document.getElementById('qr-training-box').style.display = 'block';
+            document.getElementById('normal-setup-wrap').style.display = 'none';
+
+            try {
+                const raw = localStorage.getItem(STATE_KEY);
+                if (raw) {
+                    const st = JSON.parse(raw);
+                    if (st && st.view === 'main' && st.qrSession && st.qrSession.token === token) {
+                        qrSession = st.qrSession;
+                        config = st.config;
+                        singleBuffer = st.singleBuffer;
+                        document.getElementById('btn-main-back').innerText = "⬅ NEU";
+                        document.getElementById('btn-finish-to-table').style.display = 'none';
+                        document.getElementById('btn-save-single-cloud').style.display = 'inline-block';
+                        document.getElementById('final-comment-input').value = config.comment || "";
+                        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
+                    }
+                }
+            } catch (e) {}
+        } catch (err) {
+            alert('Fehler beim Laden des QR-Codes: ' + (err.message || err));
+        }
+    }
+
+    function exitQrTrainingMode() {
+        qrTargetPlayer = null;
+        qrSession = null;
+        document.getElementById('qr-training-box').style.display = 'none';
+        document.getElementById('normal-setup-wrap').style.display = 'block';
+        window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    function updateQrLaneSelection() {
+        const modeEl = document.getElementById('qr-mode');
+        const laneGroup = document.getElementById('qr-lane-group');
+        const ls = document.getElementById('qr-start-lane');
+        if (!modeEl || !laneGroup || !ls) return;
+        if (modeEl.value === "dreibahn") { laneGroup.style.display = 'none'; return; }
+        laneGroup.style.display = 'block';
+        const cur = ls.value;
+        ls.innerHTML = '<option value="1">Bahn 1</option><option value="2">Bahn 2</option>';
+        if (modeEl.value === "120-4") ls.innerHTML += '<option value="3">Bahn 3</option><option value="4">Bahn 4</option>';
+        ls.value = (parseInt(cur, 10) > 2 && modeEl.value !== "120-4") ? "1" : cur;
+    }
+
+    function startQrTraining() {
+        if (!qrTargetPlayer) return;
+        activeCompRef = null;
+        const mode = document.getElementById('qr-mode').value;
+        const start = parseInt(document.getElementById('qr-start-lane').value, 10) || 1;
+        const location = (document.getElementById('qr-location').value || "").trim();
+
+        qrSession = { token: qrTargetPlayer.token, sessionCode: '' };
+        config.name = qrTargetPlayer.player_name;
+        config.club = `${qrTargetPlayer.team_name} (Training per QR)`;
+        config.mode = mode;
+        config.start = start;
+        config.location = location;
+        config.eventType = 'training';
+        config.playerId = qrTargetPlayer.player_id;
+        config.comment = "";
+
+        const order = buildOrder(mode, start);
+        const totalThrows = order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
+        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null };
+
+        document.getElementById('btn-main-back').innerText = "⬅ NEU";
+        document.getElementById('btn-finish-to-table').style.display = 'none';
+        document.getElementById('btn-save-single-cloud').style.display = 'inline-block';
+        document.getElementById('final-comment-input').value = "";
+        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
+        saveState();
+    }
+
+    function getPlayerQrUrl(token) {
+        return `${window.location.origin}${window.location.pathname}?train=${encodeURIComponent(token)}`;
+    }
+
+    function openPlayerQrModal(playerId) {
+        const pl = clubPlayers.find(p => p.id === playerId);
+        if (!pl || !pl.training_token) return alert('Für diesen Kegler liegt noch kein QR-Token vor.');
+        activeQrModalPlayerId = playerId;
+        const team = clubTeams.find(t => t.id === pl.team_id);
+        const clubObj = myClubs.find(c => c.id === activeClubId);
+        const isMod = activeClubRole === 'admin' || activeClubRole === 'moderator';
+
+        document.getElementById('qr-modal-name').innerText = pl.name;
+        document.getElementById('qr-modal-club').innerText = `${team ? team.name + ' · ' : ''}${clubObj ? clubObj.name : ''}`;
+        document.getElementById('qr-regen-btn').style.display = isMod ? 'inline-block' : 'none';
+
+        const box = document.getElementById('qr-canvas-box');
+        box.innerHTML = '';
+        if (window.QRCode) {
+            new QRCode(box, { text: getPlayerQrUrl(pl.training_token), width: 220, height: 220 });
+        } else {
+            box.innerHTML = `<small>${esc(getPlayerQrUrl(pl.training_token))}</small>`;
+        }
+        document.getElementById('qr-modal').style.display = 'flex';
+    }
+
+    function closeQrModal() {
+        document.getElementById('qr-modal').style.display = 'none';
+        document.body.classList.remove('printing-qr');
+    }
+
+    function copyPlayerQrLink() {
+        const pl = clubPlayers.find(p => p.id === activeQrModalPlayerId);
+        if (!pl || !pl.training_token) return;
+        const url = getPlayerQrUrl(pl.training_token);
+        navigator.clipboard?.writeText(url).then(() => alert(`Trainings-Link für ${pl.name} kopiert:\n${url}`));
+    }
+
+    function printPlayerQr() {
+        document.body.classList.add('printing-qr');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-qr'), 500);
+    }
+
+    async function regenerateCurrentPlayerQr() {
+        if (!activeQrModalPlayerId) return;
+        if (!confirm('Neuen Trainings-QR-Code erzeugen? Der bisherige QR-Code dieses Keglers funktioniert danach nicht mehr.')) return;
+        try {
+            const { data: newToken, error } = await db.rpc('regenerate_player_training_token', { p_player_id: activeQrModalPlayerId });
+            if (error) throw error;
+            await loadClubData();
+            openPlayerQrModal(activeQrModalPlayerId);
+            alert('✅ Neuer QR-Code erzeugt! Der alte Code ist gesperrt.');
+        } catch (err) {
+            alert('Fehler: ' + (err.message || err));
+        }
+    }
+
+    // --- AUTH & VEREINE ---
+    function switchAuthMode(mode) {
+        authMode = mode;
+        document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+        document.getElementById('auth-tab-reg').classList.toggle('active', mode === 'register');
+        document.getElementById('auth-name-wrap').style.display = (mode === 'register') ? 'block' : 'none';
+        document.getElementById('auth-submit-btn').innerText = (mode === 'register') ? 'Account erstellen & anmelden' : 'Anmelden';
+    }
+
+    async function submitAuth() {
+        if (!db) return alert('Keine Cloud-Verbindung.');
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const displayName = document.getElementById('auth-name').value.trim();
+
+        if (!email || !password) return alert('Bitte E-Mail und Passwort eingeben.');
+        if (password.length < 6) return alert('Passwort muss mindestens 6 Zeichen lang sein.');
+
+        try {
+            if (authMode === 'register') {
+                if (!displayName) return alert('Bitte deinen Namen eingeben.');
+                const { data, error } = await db.auth.signUp({
+                    email, password, options: { data: { display_name: displayName } }
+                });
+                if (error) throw error;
+                if (!data.session) {
+                    alert('✅ Account erstellt! Bitte bestätige kurz den Link in deiner E-Mail und melde dich danach an.');
+                    switchAuthMode('login');
+                    return;
+                }
+                currentUser = data.user;
+            } else {
+                const { data, error } = await db.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                currentUser = data.user;
+            }
+            document.getElementById('auth-password').value = '';
+            setCloudStatus(true, '🟢 Cloud aktiv & angemeldet');
+            await refreshAuthAndClubs();
+        } catch (err) {
+            alert('Fehler: ' + (err.message || err));
+        }
+    }
+
+    async function logoutUser() {
+        if (!db) return;
+        await db.auth.signOut();
+        currentUser = null;
+        currentProfile = null;
+        myClubs = [];
+        activeClubId = '';
+        activeClubRole = null;
+        clubTeams = [];
+        clubPlayers = [];
+        clubMembers = [];
+        allStatsGames = [];
+        setCloudStatus(true, '🟢 Cloud bereit (Gast / Nicht angemeldet)');
+        await refreshAuthAndClubs();
+    }
+
+    async function refreshAuthAndClubs() {
+        const loggedOutEl = document.getElementById('auth-logged-out');
+        const loggedInEl = document.getElementById('auth-logged-in');
+
+        if (!currentUser) {
+            loggedOutEl.style.display = 'block';
+            loggedInEl.style.display = 'none';
+            populateMasterSelects();
+            renderRecentEvents([]);
+            updateStatsAccessUI();
+            return;
+        }
+
+        loggedOutEl.style.display = 'none';
+        loggedInEl.style.display = 'block';
+
+        const fallbackName = currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'Kegler';
+        try {
+            const { data: prof } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+            if (!prof) {
+                await db.from('profiles').upsert({ id: currentUser.id, email: currentUser.email || '', display_name: fallbackName });
+                currentProfile = { id: currentUser.id, email: currentUser.email || '', display_name: fallbackName };
+            } else {
+                currentProfile = prof;
+            }
+        } catch (e) {
+            currentProfile = { id: currentUser.id, email: currentUser.email || '', display_name: fallbackName };
+        }
+
+        document.getElementById('user-display-name').innerText = currentProfile.display_name;
+        document.getElementById('user-display-email').innerText = `(${currentProfile.email})`;
+
+        const { data: mems } = await db.from('club_members')
+            .select('role, clubs(id, name, invite_code)')
+            .eq('user_id', currentUser.id);
+
+        myClubs = (mems || []).filter(m => m.clubs).map(m => ({
+            id: m.clubs.id,
+            name: m.clubs.name,
+            invite_code: m.clubs.invite_code,
+            role: m.role
+        })).sort((a, b) => a.name.localeCompare(b.name));
+
+        const sel = document.getElementById('active-club-select');
+        sel.innerHTML = '';
+        myClubs.forEach(c => {
+            sel.innerHTML += `<option value="${c.id}">${esc(c.name)} (${ROLE_LABELS[c.role] || c.role})</option>`;
+        });
+        sel.innerHTML += `<option value="">Privat / Ohne Verein</option>`;
+
+        if (activeClubId && myClubs.some(c => c.id === activeClubId)) {
+            sel.value = activeClubId;
+        } else if (myClubs.length > 0) {
+            activeClubId = myClubs[0].id;
+            sel.value = activeClubId;
+        } else {
+            activeClubId = '';
+            sel.value = '';
+        }
+
+        await onActiveClubChange();
+    }
+
+    async function onActiveClubChange() {
+        const sel = document.getElementById('active-club-select');
+        activeClubId = sel ? sel.value : '';
+        try { localStorage.setItem(ACTIVE_CLUB_KEY, activeClubId); } catch (e) {}
+
+        const clubObj = myClubs.find(c => c.id === activeClubId) || null;
+        activeClubRole = clubObj ? clubObj.role : null;
+
+        const badge = document.getElementById('active-role-badge');
+        if (clubObj) {
+            badge.style.display = 'inline-block';
+            badge.className = 'role-pill ' + (clubObj.role === 'admin' ? 'role-admin' : (clubObj.role === 'moderator' ? 'role-mod' : ''));
+            badge.innerText = ROLE_LABELS[clubObj.role] || clubObj.role;
+            document.getElementById('club-name').value = clubObj.name;
+        } else {
+            badge.style.display = 'none';
+        }
+
+        await loadClubData();
+        updateStatsAccessUI();
+        if (document.getElementById('panel-stats').style.display !== 'none') {
+            await loadStatisticsFromCloud();
+        }
+    }
+
+    async function loadClubData() {
+        if (!db || !currentUser) return;
+        try {
+            if (activeClubId) {
+                const [tRes, pRes, evRes, mRes] = await Promise.all([
+                    db.from('teams').select('*').eq('club_id', activeClubId).order('name'),
+                    db.from('players').select('*').eq('club_id', activeClubId).eq('active', true).order('name'),
+                    db.from('events').select('id, room_code, event_type, location, mode, event_date, created_at')
+                        .eq('club_id', activeClubId).in('event_type', ['competition', 'training'])
+                        .not('room_code', 'like', 'S%').not('room_code', 'like', 'QR-%')
+                        .order('created_at', { ascending: false }).limit(6),
+                    db.from('club_members').select('id, user_id, role, profiles(display_name, email)')
+                        .eq('club_id', activeClubId).order('created_at')
+                ]);
+                clubTeams = tRes.data || [];
+                clubPlayers = pRes.data || [];
+                clubMembers = mRes.data || [];
+                renderRecentEvents(evRes.data || []);
+            } else {
+                clubTeams = [];
+                clubPlayers = [];
+                clubMembers = [];
+                const { data: privEv } = await db.from('events')
+                    .select('id, room_code, event_type, location, mode, event_date, created_at')
+                    .is('club_id', null).eq('created_by', currentUser.id)
+                    .in('event_type', ['competition', 'training'])
+                    .not('room_code', 'like', 'S%').not('room_code', 'like', 'QR-%')
+                    .order('created_at', { ascending: false }).limit(5);
+                renderRecentEvents(privEv || []);
+            }
+            populateMasterSelects();
+        } catch (e) {
+            console.warn('loadClubData:', e);
+        }
+    }
+
+    async function promptCreateClub() {
+        if (!currentUser) return alert('Bitte zuerst anmelden.');
+        const name = prompt('Wie heißt der neue Verein? (z. B. SV Rogäsen)');
+        if (!name || !name.trim()) return;
+        try {
+            const { data, error } = await db.rpc('create_club_with_admin', { p_name: name.trim() });
+            if (error) throw error;
+            activeClubId = data.id;
+            await refreshAuthAndClubs();
+            alert(`✅ Verein "${data.name}" gegründet!\n\nDein Einladungscode für weitere Schreiber/Mitglieder lautet:\n${data.invite_code}`);
+        } catch (e) {
+            alert('Fehler: ' + (e.message || e));
+        }
+    }
+
+    async function promptJoinClub() {
+        if (!currentUser) return alert('Bitte zuerst anmelden.');
+        const code = prompt('Bitte Vereins-Einladungscode eingeben (z. B. V-123456):');
+        if (!code || !code.trim()) return;
+        try {
+            const { data, error } = await db.rpc('join_club_by_invite_code', { p_invite_code: code.trim() });
+            if (error) throw error;
+            activeClubId = data.id;
+            await refreshAuthAndClubs();
+            alert(`✅ Du bist dem Verein "${data.name}" als Schreiber beigetreten!`);
+        } catch (e) {
+            alert('Beitritt fehlgeschlagen: ' + (e.message || e));
         }
     }
 
@@ -744,16 +1298,6 @@
             });
         }
 
-        const statPlayer = document.getElementById('stat-filter-player');
-        if (statPlayer) {
-            const prev = statPlayer.value;
-            statPlayer.innerHTML = '<option value="">Alle Kegler</option>';
-            clubPlayers.forEach(p => {
-                statPlayer.innerHTML += `<option value="id:${p.id}">${esc(p.name)}</option>`;
-            });
-            if (prev) statPlayer.value = prev;
-        }
-
         for (let t = 0; t < 4; t++) {
             const presetSel = document.getElementById(`team-preset-${t}`);
             if (presetSel) {
@@ -766,25 +1310,27 @@
             }
         }
         renderRosterList();
+        renderMembersList();
     }
 
-    function renderRecentCompetitions(events) {
+    function renderRecentEvents(events) {
         const box = document.getElementById('recent-comps-box');
         if (!box) return;
         if (!events || !events.length) {
             box.innerHTML = '';
             return;
         }
-        box.innerHTML = '<div style="font-size:0.8rem; font-weight:700; color:#555; margin-top:4px;">Letzte Wettkämpfe:</div>';
+        box.innerHTML = '<div style="font-size:0.8rem; font-weight:700; color:#555; margin-top:4px;">Letzte Wettkämpfe & Gruppen-Trainings des Vereins:</div>';
         events.forEach(ev => {
             const dateStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '';
             const loc = ev.location ? ` · ${esc(ev.location)}` : '';
+            const typ = ev.event_type === 'training' ? 'Training' : 'Wettkampf';
             box.innerHTML += `
                 <div class="recent-event-item">
                     <div>
-                        <strong>Code ${esc(ev.room_code)}</strong> · ${esc(MODE_LABELS[ev.mode] || ev.mode)}${loc} <small>(${dateStr})</small>
+                        <strong>${typ} · Code ${esc(ev.room_code)}</strong> · ${esc(MODE_LABELS[ev.mode] || ev.mode)}${loc} <small>(${dateStr})</small>
                     </div>
-                    <button type="button" class="btn-nav btn-sm btn-blue" onclick="joinCompetitionByCode('${esc(ev.room_code)}')">Öffnen</button>
+                    <button type="button" class="btn-nav btn-sm btn-blue" onclick="joinRoomByCode('${esc(ev.room_code)}')">Öffnen</button>
                 </div>
             `;
         });
@@ -799,15 +1345,17 @@
         const pl = clubPlayers.find(p => p.id === pid);
         if (!pl) return;
         const team = clubTeams.find(t => t.id === pl.team_id);
+        const clubObj = myClubs.find(c => c.id === activeClubId);
         document.getElementById('player-name').value = pl.name;
-        if (team) document.getElementById('club-name').value = team.club || team.name;
+        if (team) document.getElementById('club-name').value = team.name;
+        else if (clubObj) document.getElementById('club-name').value = clubObj.name;
         config.playerId = pl.id;
     }
 
     function saveState() {
         try {
             localStorage.setItem(STATE_KEY, JSON.stringify({
-                view: currentView, config, singleBuffer, activeCompRef, comp
+                view: currentView, config, singleBuffer, activeCompRef, comp, qrSession
             }));
         } catch (e) {}
     }
@@ -827,9 +1375,10 @@
             if (st.config) config = st.config;
             if (st.singleBuffer) singleBuffer = st.singleBuffer;
             activeCompRef = st.activeCompRef || null;
+            qrSession = st.qrSession || null;
 
             if (st.view === "hub" || st.view === "report") {
-                if (comp.eventId && db) await refreshCompetitionFromCloud(true);
+                if (comp.roomCode && db) await refreshCompetitionFromCloud(true);
                 if (st.view === "report") openReportView();
                 else { showOnlyView("comp-hub"); renderHub(); startCompListeners(); }
             } else if (st.view === "main") {
@@ -845,7 +1394,7 @@
                     activeCompRef = null;
                     document.getElementById('btn-main-back').innerText = "⬅ NEU";
                     document.getElementById('btn-finish-to-table').style.display = 'none';
-                    document.getElementById('btn-save-single-cloud').style.display = db ? 'inline-block' : 'none';
+                    document.getElementById('btn-save-single-cloud').style.display = (db && (currentUser || qrSession)) ? 'inline-block' : 'none';
                     document.getElementById('final-comment-input').value = config.comment || "";
                     openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
                 }
@@ -880,10 +1429,11 @@
 
         if (tab === 'comp') {
             if (!document.getElementById('comp-teams-container').children.length) renderTeamInputs();
-            loadMasterData();
+            populateMasterSelects();
         }
         if (tab === 'stats') {
-            loadStatisticsFromCloud();
+            updateStatsAccessUI();
+            if (currentUser) loadStatisticsFromCloud();
         }
     }
 
@@ -1046,6 +1596,7 @@
 
     function startApp() {
         activeCompRef = null;
+        qrSession = null;
         const nameEl = document.getElementById('player-name');
         const clubEl = document.getElementById('club-name');
         const modeEl = document.getElementById('game-mode');
@@ -1072,7 +1623,7 @@
 
         document.getElementById('btn-main-back').innerText = "⬅ NEU";
         document.getElementById('btn-finish-to-table').style.display = 'none';
-        document.getElementById('btn-save-single-cloud').style.display = db ? 'inline-block' : 'none';
+        document.getElementById('btn-save-single-cloud').style.display = (db && currentUser) ? 'inline-block' : 'none';
         document.getElementById('final-comment-input').value = "";
         openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
         saveState();
@@ -1082,11 +1633,109 @@
         return String(Math.floor(100000 + Math.random() * 900000));
     }
 
+    async function startTrainingSession() {
+        if (!db || !currentUser) {
+            return alert('Um eine Gruppen-Trainingseinheit mit Code in der Cloud anzulegen, melde dich bitte oben kurz an.');
+        }
+        const mode = document.getElementById('game-mode').value;
+        const start = parseInt(document.getElementById('start-lane-select').value, 10) || 1;
+        const location = (document.getElementById('single-location').value || "").trim();
+        const clubObj = myClubs.find(c => c.id === activeClubId);
+        const defaultTeamName = clubObj ? clubObj.name : (document.getElementById('club-name').value.trim() || 'Training');
+
+        let playersToInclude = [];
+        if (clubPlayers.length > 0) {
+            const namesInput = prompt(
+                `Gruppen-Training anlegen (${clubPlayers.length} Vereinskegler gefunden).\n\nLeer lassen = alle ${clubPlayers.length} Vereinskegler einfügen,\noder eigene Namen kommagetrennt eingeben:`,
+                ''
+            );
+            if (namesInput === null) return;
+            if (namesInput.trim() === '') {
+                playersToInclude = clubPlayers.map((p, idx) => ({
+                    playerId: p.id,
+                    name: p.name,
+                    teamName: (clubTeams.find(t => t.id === p.team_id)?.name) || defaultTeamName,
+                    startNumber: idx + 1
+                }));
+            } else {
+                playersToInclude = namesInput.split(',').map(s => s.trim()).filter(Boolean).map((n, idx) => ({
+                    playerId: (clubPlayers.find(cp => cp.name.toLowerCase() === n.toLowerCase())?.id) || null,
+                    name: n,
+                    teamName: defaultTeamName,
+                    startNumber: idx + 1
+                }));
+            }
+        } else {
+            const namesInput = prompt('Namen der Trainings-Kegler (kommagetrennt, z. B. Max, Lisa, Tom):', '');
+            if (!namesInput || !namesInput.trim()) return;
+            playersToInclude = namesInput.split(',').map(s => s.trim()).filter(Boolean).map((n, idx) => ({
+                playerId: null, name: n, teamName: defaultTeamName, startNumber: idx + 1
+            }));
+        }
+
+        if (!playersToInclude.length) return;
+
+        comp.mode = mode;
+        comp.start = start;
+        comp.location = location;
+        comp.eventType = 'training';
+        comp.clubId = activeClubId || null;
+        comp.eventDate = new Date().toISOString().slice(0, 10);
+        comp.order = buildOrder(mode, start);
+        comp.finishSeq = 0;
+        comp.comment = "";
+        comp.roomCode = generateRoomCode();
+        const totalThrows = comp.order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
+
+        try {
+            const { data: evData, error: evErr } = await db.from('events').insert({
+                room_code: comp.roomCode,
+                event_type: 'training',
+                club_id: comp.clubId,
+                created_by: currentUser.id,
+                mode: comp.mode,
+                location: comp.location,
+                start_lane: comp.start,
+                event_date: comp.eventDate,
+                finish_seq: 0,
+                comment: ''
+            }).select().single();
+            if (evErr) throw evErr;
+
+            const gameRows = playersToInclude.map(pl => ({
+                event_id: evData.id,
+                club_id: comp.clubId,
+                created_by: currentUser.id,
+                player_id: pl.playerId,
+                player_name: pl.name,
+                team_name: pl.teamName,
+                start_number: pl.startNumber,
+                is_starter: pl.startNumber === 1,
+                warmup_json: ["", "", "", "", ""],
+                throws_json: new Array(totalThrows).fill(""),
+                completed: false
+            }));
+
+            const { data: insertedGames, error: gErr } = await db.from('games').insert(gameRows).select();
+            if (gErr) throw gErr;
+
+            hydrateCompetitionFromRows(evData, insertedGames || []);
+            showOnlyView('comp-hub');
+            renderHub();
+            startCompListeners();
+            saveState();
+        } catch (err) {
+            alert('Fehler beim Anlegen der Trainingseinheit: ' + (err.message || err));
+        }
+    }
+
     async function startCompetition() {
         const count = Math.min(4, Math.max(2, parseInt(document.getElementById('comp-team-count').value, 10) || 4));
         comp.mode = document.getElementById('comp-mode').value;
         comp.start = parseInt(document.getElementById('comp-start-lane').value, 10) || 1;
         comp.location = (document.getElementById('comp-location').value || "").trim();
+        comp.eventType = 'competition';
+        comp.clubId = (currentUser && activeClubId) ? activeClubId : null;
         comp.eventDate = new Date().toISOString().slice(0, 10);
         comp.order = buildOrder(comp.mode, comp.start);
         comp.finishSeq = 0;
@@ -1128,11 +1777,13 @@
             comp.teams.push({ name: teamName, starter, players });
         }
 
-        if (db) {
+        if (db && currentUser) {
             try {
                 const { data: evData, error: evErr } = await db.from('events').insert({
                     room_code: comp.roomCode,
                     event_type: 'competition',
+                    club_id: comp.clubId,
+                    created_by: currentUser.id,
                     mode: comp.mode,
                     location: comp.location,
                     start_lane: comp.start,
@@ -1149,6 +1800,8 @@
                     team.players.forEach(pl => {
                         gameRows.push({
                             event_id: comp.eventId,
+                            club_id: comp.clubId,
+                            created_by: currentUser.id,
                             player_id: pl.playerId,
                             player_name: pl.name,
                             team_name: team.name,
@@ -1175,6 +1828,8 @@
                 console.error(err);
                 alert('Cloud-Speicherung fehlgeschlagen – Wettkampf läuft vorerst lokal weiter.');
             }
+        } else if (db && !currentUser) {
+            alert('ℹ️ Hinweis: Du bist nicht angemeldet – der Wettkampf läuft lokal auf diesem Gerät. Zum Teilen per 6-stelligem Code bitte kurz oben anmelden!');
         }
 
         showOnlyView('comp-hub');
@@ -1183,41 +1838,37 @@
         saveState();
     }
 
-    async function joinCompetitionByCode(passedCode) {
-        if (!db) {
-            alert('Keine Cloud-Verbindung verfügbar.');
-            return;
-        }
+    async function joinRoomByCode(passedCode) {
+        if (!db) return alert('Keine Cloud-Verbindung verfügbar.');
         const raw = passedCode || document.getElementById('join-code-input').value;
-        const code = String(raw || '').replace(/\D/g, '').trim();
-        if (code.length !== 6) {
-            alert('Bitte einen gültigen 6-stelligen Wettkampf-Code eingeben.');
-            return;
+        const code = String(raw || '').trim().toUpperCase();
+        if (code.length < 6) {
+            return alert('Bitte einen gültigen 6-stelligen Session-Code eingeben.');
         }
 
         try {
-            const { data: ev, error: evErr } = await db.from('events').select('*').eq('room_code', code).single();
-            if (evErr || !ev) {
-                alert(`Kein Wettkampf mit Code "${code}" gefunden.`);
-                return;
+            const { data, error } = await db.rpc('get_room_by_code', { p_code: code });
+            if (error) throw error;
+            if (!data || !data.event) {
+                return alert(`Kein Training oder Wettkampf mit Code "${code}" gefunden.`);
             }
-            const { data: games, error: gErr } = await db.from('games').select('*').eq('event_id', ev.id).order('start_number');
-            if (gErr) throw gErr;
 
-            hydrateCompetitionFromRows(ev, games || []);
+            hydrateCompetitionFromRows(data.event, data.games || []);
             showOnlyView('comp-hub');
             renderHub();
             startCompListeners();
             saveState();
         } catch (err) {
             console.error(err);
-            alert('Fehler beim Laden des Wettkampfs.');
+            alert('Fehler beim Laden: ' + (err.message || err));
         }
     }
 
     function hydrateCompetitionFromRows(ev, games) {
         comp.eventId = ev.id;
         comp.roomCode = ev.room_code;
+        comp.eventType = ev.event_type || 'competition';
+        comp.clubId = ev.club_id || null;
         comp.mode = ev.mode;
         comp.start = ev.start_lane || 1;
         comp.location = ev.location || '';
@@ -1259,14 +1910,11 @@
     }
 
     async function refreshCompetitionFromCloud(silent) {
-        if (!db || !comp.eventId) return;
+        if (!db || !comp.roomCode) return;
         try {
-            const [evRes, gRes] = await Promise.all([
-                db.from('events').select('*').eq('id', comp.eventId).single(),
-                db.from('games').select('*').eq('event_id', comp.eventId).order('start_number')
-            ]);
-            if (evRes.error || gRes.error) return;
-            hydrateCompetitionFromRows(evRes.data, gRes.data || []);
+            const { data, error } = await db.rpc('get_room_by_code', { p_code: comp.roomCode });
+            if (error || !data || !data.event) return;
+            hydrateCompetitionFromRows(data.event, data.games || []);
             if (currentView === 'hub') renderHub();
             else if (currentView === 'report') openReportView();
             saveState();
@@ -1278,18 +1926,19 @@
     function startCompListeners() {
         stopCompListeners();
         if (!db || !comp.eventId) return;
-        realtimeChannel = db.channel('comp_' + comp.eventId)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `event_id=eq.${comp.eventId}` }, () => {
-                if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
-            })
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${comp.eventId}` }, () => {
-                if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
-            })
-            .subscribe();
-
+        if (currentUser) {
+            realtimeChannel = db.channel('comp_' + comp.eventId)
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `event_id=eq.${comp.eventId}` }, () => {
+                    if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${comp.eventId}` }, () => {
+                    if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
+                })
+                .subscribe();
+        }
         pollTimer = setInterval(() => {
             if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
-        }, 12000);
+        }, 5000);
     }
 
     function stopCompListeners() {
@@ -1309,7 +1958,7 @@
             clearSavedState();
             window.history.replaceState({}, '', window.location.pathname);
             showOnlyView('setup-screen');
-            loadMasterData();
+            if (currentUser) loadClubData();
         }
     }
 
@@ -1333,10 +1982,11 @@
             banner.style.display = 'none';
         }
 
+        document.getElementById('hub-title').innerText = comp.eventType === 'training' ? 'GRUPPEN-TRAINING' : 'WETTKAMPF-ÜBERSICHT';
         const totalPlayers = comp.teams.reduce((s, t) => s + t.players.length, 0);
         const donePlayers = comp.teams.reduce((s, t) => s + t.players.filter(p => p.completed).length, 0);
         const locPrefix = comp.location ? `${comp.location} · ` : '';
-        document.getElementById('hub-info').innerText = `${locPrefix}${comp.teams.length} Mannschaften · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
+        document.getElementById('hub-info').innerText = `${locPrefix}${comp.teams.length} Mannschaft(en) · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
         document.getElementById('hub-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
         document.getElementById('hub-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
 
@@ -1362,7 +2012,7 @@
                     statusHtml = `<span class="status-badge status-mine">📱 Auf diesem Gerät aktiv</span>`;
                     btnLabel = 'Fortsetzen';
                 } else {
-                    statusHtml = `<span class="status-badge">${isStarter ? 'Startkegler · ' : ''}Offen</span>`;
+                    statusHtml = `<span class="status-badge">${(comp.eventType !== 'training' && isStarter) ? 'Startkegler · ' : ''}Offen</span>`;
                 }
 
                 rowsHtml += `
@@ -1395,24 +2045,26 @@
             if (!confirm(`${pl.name} wird gerade auf einem anderen Gerät eingetragen. Wirklich auf dieses Gerät übernehmen?`)) return;
         }
 
-        if (db && pl.gameId) {
+        if (db && pl.gameId && comp.roomCode) {
             try {
-                const { data: fresh } = await db.from('games').select('*').eq('id', pl.gameId).single();
-                if (fresh) {
-                    pl.warmup = Array.isArray(fresh.warmup_json) ? fresh.warmup_json : pl.warmup;
-                    pl.throws = Array.isArray(fresh.throws_json) ? fresh.throws_json : pl.throws;
-                    pl.completed = !!fresh.completed;
-                    pl.completedOrder = fresh.completed_order || 0;
-                    pl.comment = fresh.comment || pl.comment;
-                }
                 if (!immediatePrint) {
-                    pl.lockedBy = deviceId;
-                    await db.from('games').update({ locked_by: deviceId }).eq('id', pl.gameId);
+                    const { data: lockedRow } = await db.rpc('lock_room_game', {
+                        p_code: comp.roomCode, p_game_id: pl.gameId, p_device_id: deviceId
+                    });
+                    if (lockedRow) {
+                        pl.warmup = Array.isArray(lockedRow.warmup_json) ? lockedRow.warmup_json : pl.warmup;
+                        pl.throws = Array.isArray(lockedRow.throws_json) ? lockedRow.throws_json : pl.throws;
+                        pl.completed = !!lockedRow.completed;
+                        pl.completedOrder = lockedRow.completed_order || 0;
+                        pl.comment = lockedRow.comment || pl.comment;
+                        pl.lockedBy = deviceId;
+                    }
                 }
             } catch (e) {}
         }
 
         activeCompRef = { teamIdx, playerIdx };
+        qrSession = null;
         document.getElementById('btn-main-back').innerText = "⬅ Zurück zur Übersicht";
         document.getElementById('btn-finish-to-table').style.display = 'inline-block';
         document.getElementById('btn-save-single-cloud').style.display = 'none';
@@ -1507,29 +2159,35 @@
     function scheduleCloudGameSync() {
         if (!db || !activeCompRef) return;
         if (syncTimer) clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => { pushActiveCompGameToCloud(false); }, 600);
+        syncTimer = setTimeout(() => { pushActiveCompGameToCloud(false, false); }, 600);
     }
 
-    async function pushActiveCompGameToCloud(unlock) {
+    async function pushActiveCompGameToCloud(unlock, markCompleted) {
         if (!db || !activeCompRef) return;
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-        if (!pl || !pl.gameId) return;
+        if (!pl || !pl.gameId || !comp.roomCode) return;
         try {
-            await db.from('games').update({
-                warmup_json: pl.warmup,
-                throws_json: pl.throws,
-                total_holz: pl.th,
-                total_plus_minus: pl.tp,
-                ratten: pl.rat,
-                bohle_holz: pl.bohleHolz || 0,
-                schere_holz: pl.schereHolz || 0,
-                classic_holz: pl.classicHolz || 0,
-                completed: pl.completed,
-                completed_order: pl.completedOrder || 0,
-                locked_by: unlock ? null : deviceId,
-                comment: pl.comment || '',
-                updated_at: new Date().toISOString()
-            }).eq('id', pl.gameId);
+            const { data } = await db.rpc('save_room_game', {
+                p_code: comp.roomCode,
+                p_game_id: pl.gameId,
+                p_payload: {
+                    warmup_json: pl.warmup,
+                    throws_json: pl.throws,
+                    total_holz: pl.th,
+                    total_plus_minus: pl.tp,
+                    ratten: pl.rat,
+                    bohle_holz: pl.bohleHolz || 0,
+                    schere_holz: pl.schereHolz || 0,
+                    classic_holz: pl.classicHolz || 0,
+                    mark_completed: !!markCompleted,
+                    locked_by: unlock ? null : deviceId,
+                    comment: pl.comment || ''
+                }
+            });
+            if (data) {
+                pl.completed = !!data.completed;
+                pl.completedOrder = data.completed_order || pl.completedOrder;
+            }
         } catch (e) {}
     }
 
@@ -1537,14 +2195,15 @@
         if (activeCompRef) {
             if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
             syncActivePlayerBuffer();
-            await pushActiveCompGameToCloud(true);
+            await pushActiveCompGameToCloud(true, false);
             comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].lockedBy = null;
             activeCompRef = null;
             showOnlyView('comp-hub');
             renderHub();
             saveState();
         } else {
-            if (confirm('Neues Setup?')) {
+            const msg = qrSession ? 'Zurück zur Trainings-Auswahl für diesen Kegler?' : 'Neues Setup?';
+            if (confirm(msg)) {
                 clearSavedState();
                 location.reload();
             }
@@ -1569,26 +2228,14 @@
         pl.schereHolz = st.dbTotals.schere.h;
         pl.classicHolz = st.dbTotals.classic.h;
 
-        if (!pl.completed || !pl.completedOrder) {
-            if (db && comp.eventId) {
-                try {
-                    const { data: top } = await db.from('games').select('completed_order')
-                        .eq('event_id', comp.eventId).order('completed_order', { ascending: false }).limit(1);
-                    pl.completedOrder = ((top && top[0] && top[0].completed_order) || 0) + 1;
-                } catch (e) {
-                    comp.finishSeq = (comp.finishSeq || 0) + 1;
-                    pl.completedOrder = comp.finishSeq;
-                }
-            } else {
-                comp.finishSeq = (comp.finishSeq || 0) + 1;
-                pl.completedOrder = comp.finishSeq;
-            }
+        if (!comp.roomCode && (!pl.completed || !pl.completedOrder)) {
+            comp.finishSeq = (comp.finishSeq || 0) + 1;
+            pl.completedOrder = comp.finishSeq;
         }
-
         pl.completed = true;
         pl.lockedBy = null;
 
-        await pushActiveCompGameToCloud(true);
+        await pushActiveCompGameToCloud(true, true);
         activeCompRef = null;
         showOnlyView('comp-hub');
         renderHub();
@@ -1596,19 +2243,55 @@
     }
 
     async function saveSingleGameToCloud() {
-        if (!db) {
-            alert('Keine Cloud-Verbindung verfügbar.');
-            return;
-        }
+        if (!db) return alert('Keine Cloud-Verbindung verfügbar.');
         syncActivePlayerBuffer();
         const st = computePlayerStats(singleBuffer.throws, config.order);
+
+        if (qrSession && qrSession.token) {
+            try {
+                const { data, error } = await db.rpc('save_training_by_token', {
+                    p_token: qrSession.token,
+                    p_payload: {
+                        event_id: singleBuffer.eventId,
+                        game_id: singleBuffer.gameId,
+                        session_code: qrSession.sessionCode || '',
+                        mode: config.mode,
+                        location: config.location || '',
+                        start_lane: config.start || 1,
+                        comment: config.comment || '',
+                        warmup_json: singleBuffer.warmup,
+                        throws_json: singleBuffer.throws,
+                        total_holz: st.th,
+                        total_plus_minus: st.tp,
+                        ratten: st.rat,
+                        bohle_holz: st.dbTotals.bohle.h,
+                        schere_holz: st.dbTotals.schere.h,
+                        classic_holz: st.dbTotals.classic.h
+                    }
+                });
+                if (error) throw error;
+                singleBuffer.eventId = data.event_id;
+                singleBuffer.gameId = data.game_id;
+                qrSession.sessionCode = data.session_code;
+                saveState();
+                alert(`✅ Training für ${config.name} (${st.th} Holz) per QR-Code gespeichert!`);
+            } catch (err) {
+                alert('Fehler beim Speichern: ' + (err.message || err));
+            }
+            return;
+        }
+
+        if (!currentUser) return alert('Bitte zuerst oben anmelden.');
         const today = new Date().toISOString().slice(0, 10);
+        const targetClubId = activeClubId || null;
 
         try {
             if (!singleBuffer.eventId) {
                 const { data: ev, error: evErr } = await db.from('events').insert({
                     room_code: 'S' + generateRoomCode(),
                     event_type: config.eventType || 'training',
+                    club_id: targetClubId,
+                    created_by: currentUser.id,
                     mode: config.mode,
                     location: config.location || '',
                     start_lane: config.start || 1,
@@ -1627,6 +2310,8 @@
 
             const payload = {
                 event_id: singleBuffer.eventId,
+                club_id: targetClubId,
+                created_by: currentUser.id,
                 player_id: pid,
                 player_name: config.name,
                 team_name: config.club,
@@ -1656,10 +2341,10 @@
             }
 
             saveState();
-            alert(`✅ ${config.eventType === 'training' ? 'Training' : 'Einzelspiel'} (${st.th} Holz) in der Vereinsdatenbank gespeichert!`);
+            alert(`✅ ${config.eventType === 'training' ? 'Training' : 'Einzelspiel'} (${st.th} Holz) gespeichert!`);
         } catch (err) {
             console.error(err);
-            alert('Fehler beim Speichern in Supabase.');
+            alert('Fehler beim Speichern: ' + (err.message || err));
         }
     }
 
@@ -1864,7 +2549,8 @@
 
         const sortedTeams = [...teamSummary].sort((a, b) => b.points - a.points || b.th - a.th);
         const locSuffix = comp.location ? ` · Spielort: ${comp.location}` : '';
-        document.getElementById('report-subtitle').innerText = `${comp.teams.length} Mannschaften${locSuffix}`;
+        document.getElementById('report-main-title').innerText = comp.eventType === 'training' ? 'TRAININGSBERICHT' : 'OFFIZIELLER SPIELBERICHT';
+        document.getElementById('report-subtitle').innerText = `${comp.teams.length} Mannschaft(en)${locSuffix}`;
         document.getElementById('report-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
         document.getElementById('report-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
         document.getElementById('report-done-count').innerText = `${donePlayers.length} / ${totalRegistered}`;
@@ -1935,12 +2621,12 @@
         const comment = document.getElementById('final-comment-input').value || "Keine Anmerkungen.";
         if (pdfContext === 'comp') {
             comp.comment = comment;
-            if (db && comp.eventId) {
-                try { await db.from('events').update({ comment }).eq('id', comp.eventId); } catch (e) {}
+            if (db && comp.roomCode) {
+                try { await db.rpc('save_room_event_comment', { p_code: comp.roomCode, p_comment: comment }); } catch (e) {}
             }
         } else if (activeCompRef) {
             comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment = comment;
-            await pushActiveCompGameToCloud(false);
+            await pushActiveCompGameToCloud(false, false);
         } else {
             config.comment = comment;
         }
@@ -1958,52 +2644,128 @@
         window.print();
     }
 
-    // --- VEREIN & STATISTIK ---
-    async function createCloudTeam() {
-        if (!db) return alert('Keine Cloud-Verbindung.');
-        const name = document.getElementById('new-team-name').value.trim();
-        const club = document.getElementById('new-team-club').value.trim() || 'SV Rogäsen';
-        if (!name) return alert('Bitte einen Mannschaftsnamen eingeben.');
-        try {
-            const { error } = await db.from('teams').insert({ name, club });
-            if (error) throw error;
-            document.getElementById('new-team-name').value = '';
-            await loadMasterData();
-        } catch (e) {
-            alert('Fehler beim Anlegen der Mannschaft.');
+    // --- VEREIN, MODERATIONSRECHTE & STATISTIK ---
+    function updateStatsAccessUI() {
+        const needAuth = document.getElementById('stats-need-auth');
+        const authedWrap = document.getElementById('stats-authed-wrap');
+        const clubAdminCard = document.getElementById('club-admin-card');
+        const modControls = document.getElementById('mod-only-controls');
+        const writerHint = document.getElementById('writer-only-hint');
+
+        if (!currentUser) {
+            needAuth.style.display = 'block';
+            authedWrap.style.display = 'none';
+            return;
+        }
+        needAuth.style.display = 'none';
+        authedWrap.style.display = 'block';
+
+        const clubObj = myClubs.find(c => c.id === activeClubId);
+        document.getElementById('stats-scope-label').innerText = clubObj ? clubObj.name : 'Private Spiele';
+
+        if (!clubObj) {
+            clubAdminCard.style.display = 'none';
+        } else {
+            clubAdminCard.style.display = 'block';
+            const isMod = clubObj.role === 'admin' || clubObj.role === 'moderator';
+            modControls.style.display = isMod ? 'block' : 'none';
+            writerHint.style.display = isMod ? 'none' : 'block';
+            if (isMod) {
+                document.getElementById('edit-club-name').value = clubObj.name;
+                document.getElementById('club-invite-code-display').innerText = clubObj.invite_code;
+            }
         }
     }
 
+    async function renameActiveClub() {
+        if (!activeClubId) return;
+        const newName = document.getElementById('edit-club-name').value.trim();
+        if (!newName) return alert('Bitte Vereinsnamen eingeben.');
+        const { error } = await db.from('clubs').update({ name: newName }).eq('id', activeClubId);
+        if (error) return alert('Keine Berechtigung oder Fehler: ' + error.message);
+        await refreshAuthAndClubs();
+        alert('✅ Vereinsname gespeichert!');
+    }
+
+    function copyClubInviteCode() {
+        const clubObj = myClubs.find(c => c.id === activeClubId);
+        if (!clubObj) return;
+        navigator.clipboard?.writeText(clubObj.invite_code).then(() => alert(`Vereins-Einladungscode "${clubObj.invite_code}" kopiert!`));
+    }
+
+    async function regenClubInviteCode() {
+        if (!activeClubId) return;
+        if (!confirm('Neuen Einladungscode erzeugen? Der alte Code wird danach ungültig.')) return;
+        const { data, error } = await db.rpc('regenerate_club_invite_code', { p_club_id: activeClubId });
+        if (error) return alert('Fehler: ' + error.message);
+        await refreshAuthAndClubs();
+        alert(`Neuer Vereins-Code: ${data}`);
+    }
+
+    async function createCloudTeam() {
+        if (!db || !activeClubId) return;
+        const name = document.getElementById('new-team-name').value.trim();
+        if (!name) return alert('Bitte einen Mannschaftsnamen eingeben.');
+        const clubObj = myClubs.find(c => c.id === activeClubId);
+        const { error } = await db.from('teams').insert({ name, club: clubObj ? clubObj.name : '', club_id: activeClubId });
+        if (error) return alert('Fehler: ' + error.message);
+        document.getElementById('new-team-name').value = '';
+        await loadClubData();
+    }
+
     async function createCloudPlayer() {
-        if (!db) return alert('Keine Cloud-Verbindung.');
+        if (!db || !activeClubId) return;
         const name = document.getElementById('new-player-name').value.trim();
         const teamId = document.getElementById('new-player-team').value || null;
         if (!name) return alert('Bitte einen Namen eingeben.');
-        try {
-            const { error } = await db.from('players').insert({ name, team_id: teamId, active: true });
-            if (error) throw error;
-            document.getElementById('new-player-name').value = '';
-            await loadMasterData();
-        } catch (e) {
-            alert('Fehler beim Speichern des Keglers.');
-        }
+        const { error } = await db.from('players').insert({ name, team_id: teamId, club_id: activeClubId, active: true });
+        if (error) return alert('Fehler: ' + error.message);
+        document.getElementById('new-player-name').value = '';
+        await loadClubData();
     }
 
     async function deleteCloudTeam(id, name) {
         if (!confirm(`Mannschaft "${name}" wirklich löschen? (Historische Ergebnisse bleiben erhalten.)`)) return;
-        await db.from('teams').delete().eq('id', id);
-        await loadMasterData();
+        const { error } = await db.from('teams').delete().eq('id', id);
+        if (error) return alert('Fehler: ' + error.message);
+        await loadClubData();
     }
 
     async function deleteCloudPlayer(id, name) {
         if (!confirm(`Kegler "${name}" aus der Stammliste entfernen? (Historische Ergebnisse bleiben erhalten.)`)) return;
-        await db.from('players').update({ active: false }).eq('id', id);
-        await loadMasterData();
+        const { error } = await db.from('players').update({ active: false }).eq('id', id);
+        if (error) return alert('Fehler: ' + error.message);
+        await loadClubData();
+    }
+
+    async function setMemberRole(memberId, newRole) {
+        const { error } = await db.from('club_members').update({ role: newRole }).eq('id', memberId);
+        if (error) return alert('Keine Berechtigung oder Fehler: ' + error.message);
+        await loadClubData();
+    }
+
+    async function removeClubMember(memberId, name) {
+        if (!confirm(`"${name}" wirklich aus dem Verein entfernen?`)) return;
+        const { error } = await db.from('club_members').delete().eq('id', memberId);
+        if (error) return alert('Fehler: ' + error.message);
+        await loadClubData();
+    }
+
+    function renderPlayerChip(m, isMod) {
+        return `
+            <span class="player-chip">
+                <span>${esc(m.name)}</span>
+                <button type="button" class="btn-nav btn-sm" style="padding:2px 6px; font-size:0.75rem;" onclick="openPlayerQrModal('${m.id}')" title="Trainings-QR-Code anzeigen">📱 QR</button>
+                ${isMod ? `<a href="#" onclick="deleteCloudPlayer('${m.id}','${esc(m.name)}');return false;" style="color:red; text-decoration:none; font-weight:bold; padding:0 2px;">×</a>` : ''}
+            </span>
+        `;
     }
 
     function renderRosterList() {
         const container = document.getElementById('roster-list');
         if (!container) return;
+        const isMod = activeClubRole === 'admin' || activeClubRole === 'moderator';
+
         if (!clubTeams.length && !clubPlayers.length) {
             container.innerHTML = '<small style="color:#666;">Noch keine Mannschaften oder Kegler angelegt.</small>';
             return;
@@ -2011,33 +2773,81 @@
         let html = '';
         clubTeams.forEach(t => {
             const members = clubPlayers.filter(p => p.team_id === t.id);
+            const playersHtml = members.length
+                ? members.map(m => renderPlayerChip(m, isMod)).join('')
+                : '<small style="color:#666;">Keine Kegler zugeordnet</small>';
             html += `
                 <div class="roster-item">
-                    <div>
-                        <strong>${esc(t.name)}</strong> <small>(${esc(t.club)})</small><br>
-                        <small>${members.length ? members.map(m => `${esc(m.name)} <a href="#" onclick="deleteCloudPlayer('${m.id}','${esc(m.name)}');return false;" style="color:red;text-decoration:none;">[×]</a>`).join(' · ') : 'Keine Kegler zugeordnet'}</small>
-                    </div>
-                    <button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteCloudTeam('${t.id}','${esc(t.name)}')">Löschen</button>
+                    <div style="flex:1;"><strong>${esc(t.name)}</strong><div style="margin-top:4px;">${playersHtml}</div></div>
+                    ${isMod ? `<button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteCloudTeam('${t.id}','${esc(t.name)}')">Löschen</button>` : ''}
                 </div>
             `;
         });
         const unassigned = clubPlayers.filter(p => !p.team_id || !clubTeams.some(t => t.id === p.team_id));
         if (unassigned.length) {
-            html += `<div class="roster-item"><div><strong>Ohne Mannschaft:</strong><br><small>${unassigned.map(m => `${esc(m.name)} <a href="#" onclick="deleteCloudPlayer('${m.id}','${esc(m.name)}');return false;" style="color:red;text-decoration:none;">[×]</a>`).join(' · ')}</small></div></div>`;
+            const uHtml = unassigned.map(m => renderPlayerChip(m, isMod)).join('');
+            html += `<div class="roster-item"><div style="flex:1;"><strong>Ohne Mannschaft:</strong><div style="margin-top:4px;">${uHtml}</div></div></div>`;
         }
         container.innerHTML = html;
     }
 
+    function renderMembersList() {
+        const container = document.getElementById('members-list');
+        if (!container) return;
+        if (!clubMembers.length) {
+            container.innerHTML = '<small style="color:#666;">Keine Mitglieder geladen.</small>';
+            return;
+        }
+        const isMod = activeClubRole === 'admin' || activeClubRole === 'moderator';
+        let html = '';
+        clubMembers.forEach(m => {
+            const pName = m.profiles?.display_name || 'Mitglied';
+            const pEmail = m.profiles?.email || '';
+            const isSelf = currentUser && m.user_id === currentUser.id;
+            const roleText = ROLE_LABELS[m.role] || m.role;
+
+            let actions = '';
+            if (isMod && m.role !== 'admin' && !isSelf) {
+                if (m.role === 'writer') {
+                    actions += `<button type="button" class="btn-nav btn-sm btn-ok" onclick="setMemberRole('${m.id}','moderator')">Zum Moderator machen</button>`;
+                } else if (m.role === 'moderator') {
+                    actions += `<button type="button" class="btn-nav btn-sm" onclick="setMemberRole('${m.id}','writer')">Moderator entziehen</button>`;
+                }
+                actions += `<button type="button" class="btn-nav btn-sm" style="color:red;" onclick="removeClubMember('${m.id}','${esc(pName)}')">Entfernen</button>`;
+            } else if (isSelf && m.role !== 'admin') {
+                actions += `<button type="button" class="btn-nav btn-sm" onclick="removeClubMember('${m.id}','dich selbst')">Verein verlassen</button>`;
+            }
+
+            html += `
+                <div class="roster-item">
+                    <div>
+                        <strong>${esc(pName)}</strong> <small style="color:#555;">(${esc(pEmail)})</small>
+                        <span class="role-pill ${m.role === 'admin' ? 'role-admin' : (m.role === 'moderator' ? 'role-mod' : '')}">${roleText}</span>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">${actions}</div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
     async function loadStatisticsFromCloud() {
-        await loadMasterData();
-        if (!db) return;
+        if (!db || !currentUser) return;
+        await loadClubData();
         try {
-            const { data, error } = await db
-                .from('games')
+            let query = db.from('games')
                 .select('*, events(event_type, mode, location, event_date, room_code)')
                 .eq('completed', true)
                 .order('updated_at', { ascending: false })
                 .limit(500);
+
+            if (activeClubId) {
+                query = query.eq('club_id', activeClubId);
+            } else {
+                query = query.is('club_id', null).eq('created_by', currentUser.id);
+            }
+
+            const { data, error } = await query;
             if (error) throw error;
             allStatsGames = (data || []).filter(g => g.events);
 
@@ -2065,7 +2875,8 @@
 
     async function deleteHistoryGame(id) {
         if (!confirm('Dieses gespeicherte Ergebnis wirklich löschen?')) return;
-        await db.from('games').delete().eq('id', id);
+        const { error } = await db.from('games').delete().eq('id', id);
+        if (error) return alert('Keine Berechtigung zum Löschen (nur Moderatoren).');
         await loadStatisticsFromCloud();
     }
 
@@ -2124,7 +2935,6 @@
             dbBox.style.display = 'none';
         }
 
-        // Spielort-Tabelle
         const locMap = new Map();
         filtered.forEach(g => {
             const loc = (g.events.location || '').trim() || 'Ohne Ortsangabe';
@@ -2144,7 +2954,6 @@
             });
         }
 
-        // Verlaufs-Diagramm (chronologisch aufsteigend)
         const chrono = [...filtered].sort((a, b) => {
             const da = a.events.event_date || a.updated_at;
             const dbDate = b.events.event_date || b.updated_at;
@@ -2186,7 +2995,7 @@
             });
         }
 
-        // Historie-Tabelle
+        const canDelete = !activeClubId || activeClubRole === 'admin' || activeClubRole === 'moderator';
         const histBody = document.getElementById('stats-history-tbody');
         histBody.innerHTML = '';
         if (!filtered.length) {
@@ -2207,7 +3016,7 @@
                         <td><strong>${g.total_holz}</strong></td>
                         <td>${pm > 0 ? '+' : ''}${pm}</td>
                         <td>${g.ratten}</td>
-                        <td><button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteHistoryGame('${g.id}')">×</button></td>
+                        <td>${canDelete ? `<button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteHistoryGame('${g.id}')">×</button>` : '-'}</td>
                     </tr>
                 `;
             });
