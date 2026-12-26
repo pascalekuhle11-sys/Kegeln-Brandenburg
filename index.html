@@ -77,6 +77,7 @@
 
         .code-banner { border: 2.5px solid var(--blue); background: #eef5fb; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .code-digits { font-size: 1.7rem; font-weight: 900; letter-spacing: 0.14em; color: var(--blue); }
+        .readonly-banner { border: 2.5px solid #7f8c8d; background: #f2f4f4; color: #2c3e50; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 800; text-align: center; }
 
         .hub-team-card { border: 2px solid #111; border-radius: 12px; padding: 12px; margin-bottom: 14px; background: #fcfcfc; }
         .hub-team-title { font-weight: 800; font-size: 1.1rem; margin-bottom: 10px; display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
@@ -90,6 +91,7 @@
 
         .live-meta-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #111; color: #fff; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.9rem; }
         .live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #2ecc71; margin-right: 6px; animation: soft-blink 1.1s infinite; }
+        .live-dot.ended { background: #e74c3c; animation: none; }
         .live-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 16px; }
         .live-player-card { border: 2.5px solid #1e8449; border-radius: 12px; padding: 12px; background: #f4fbf6; }
         .live-score-big { font-size: 1.7rem; font-weight: 900; color: #111; margin: 4px 0; }
@@ -142,7 +144,7 @@
         .modal-card { background:white; padding:22px; border-radius:12px; width:90%; max-width:440px; text-align:center; border:3px solid #111; box-sizing:border-box; }
 
         @media print {
-            .no-print, #setup-screen, #comp-hub, #live-view, #custom-alert, .overlay-modal, .code-banner { display: none !important; }
+            .no-print, #setup-screen, #comp-hub, #live-view, #custom-alert, .overlay-modal, .code-banner, .readonly-banner { display: none !important; }
             .scroll-area { overflow: visible; border: none; }
             .print-comment-area { display: block; }
             body.printing-qr > *:not(#qr-modal) { display: none !important; }
@@ -207,7 +209,7 @@
                     <div class="form-group" style="margin-bottom:8px;"><label for="auth-password">Passwort:</label><input type="password" id="auth-password" placeholder="Mind. 6 Zeichen"></div>
                 </div>
                 <button type="button" id="auth-submit-btn" class="btn-start" style="padding:11px;" onclick="submitAuth()">Anmelden</button>
-                <div style="font-size:0.8rem; color:#555; margin-top:8px;">ℹ️ Ohne Account mitschreiben oder zuschauen? QR-Code scannen oder unten den <strong>Code</strong> eingeben.</div>
+                <div style="font-size:0.8rem; color:#555; margin-top:8px;">ℹ️ Ohne Account mitschreiben oder zuschauen? QR-Code scannen oder unten den <strong>6-stelligen Code</strong> eingeben.</div>
             </div>
 
             <div id="auth-logged-in" style="display:none;">
@@ -230,9 +232,9 @@
         </div>
 
         <div class="join-box">
-            <label for="join-code-input" style="display:block; font-weight:800; margin-bottom:6px; color:#1b4f72;">📱 Per Code mitschreiben oder Live-Spielstände verfolgen:</label>
+            <label for="join-code-input" style="display:block; font-weight:800; margin-bottom:6px; color:#1b4f72;">📱 Per 6-stelligem Code beitreten oder Live-Anzeige öffnen:</label>
             <div class="join-row">
-                <input type="text" id="join-code-input" maxlength="16" placeholder="Code eingeben">
+                <input type="text" id="join-code-input" maxlength="10" placeholder="6-stelliger Code" inputmode="numeric">
                 <button type="button" onclick="joinRoomByCode()">Beitreten</button>
                 <button type="button" style="background:#111;" onclick="joinRoomLiveView()">📺 Live</button>
             </div>
@@ -242,10 +244,10 @@
         <div class="mode-tabs" role="tablist">
             <button type="button" id="tab-single" class="tab-btn active" onclick="switchSetupTab('single')">🎳 Einzel / Training</button>
             <button type="button" id="tab-comp" class="tab-btn" onclick="switchSetupTab('comp')">🏆 Wettkampf</button>
-            <button type="button" id="tab-stats" class="tab-btn" onclick="switchSetupTab('stats')">📊 Verein & Statistik</button>
+            <button type="button" id="tab-stats" class="tab-btn" onclick="switchSetupTab('stats')">📊 Verein &amp; Statistik</button>
         </div>
 
-        <!-- EINZEL / TRAINING -->
+        <!-- EINZELTRAINING -->
         <div id="panel-single" class="setup-card">
             <div class="form-group">
                 <label for="single-player-preset">Gespeicherten Kegler des Vereins wählen (optional):</label>
@@ -277,14 +279,28 @@
                     <select id="start-lane-select"><option value="1">Bahn 1</option><option value="2">Bahn 2</option><option value="3">Bahn 3</option><option value="4">Bahn 4</option></select>
                 </div>
             </div>
-            <button type="button" class="btn-start" onclick="startApp()">🎳 EINZELBLATT STARTEN</button>
-            <button type="button" class="btn-start btn-blue" onclick="startTrainingSession()">👥 GRUPPEN-TRAINING MIT CODE & QR STARTEN</button>
+            <button type="button" class="btn-start" onclick="startApp()">🎳 TRAINING / EINZELSPIEL STARTEN</button>
         </div>
 
-        <!-- WETTKAMPF -->
+        <!-- WETTKAMPF ANLEGEN -->
         <div id="panel-comp" class="setup-card" style="display:none;">
             <h3 style="margin: 0 0 12px;">Neuen Wettkampf anlegen</h3>
-            <div class="form-group"><label for="comp-location">Spielort:</label><input type="text" id="comp-location" placeholder="z. B. Kegelbahn Rogäsen"></div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="comp-league">Liga / Wettbewerb:</label>
+                    <input type="text" id="comp-league" list="league-suggestions" placeholder="z. B. Landesliga">
+                    <datalist id="league-suggestions">
+                        <option value="Verbandsliga"></option><option value="Landesliga"></option><option value="Landesklasse"></option>
+                        <option value="Kreisliga"></option><option value="Kreisklasse"></option><option value="Pokalspiel"></option><option value="Freundschaftsspiel"></option>
+                    </datalist>
+                </div>
+                <div class="form-group"><label for="comp-match-number">Spielnummer:</label><input type="text" id="comp-match-number" placeholder="z. B. 104 oder 2026-12"></div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group"><label for="comp-matchday">Spieltag:</label><input type="text" id="comp-matchday" placeholder="z. B. 1. Spieltag"></div>
+                <div class="form-group"><label for="comp-date">Datum:</label><input type="date" id="comp-date"></div>
+                <div class="form-group"><label for="comp-location">Spielort:</label><input type="text" id="comp-location" placeholder="z. B. Kegelbahn Rogäsen"></div>
+            </div>
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="comp-mode">Spielmodus:</label>
@@ -302,19 +318,31 @@
             </div>
             <div class="form-group" id="comp-lane-group"><label for="comp-start-lane">Startbahn:</label><select id="comp-start-lane"><option value="1">Bahn 1</option><option value="2">Bahn 2</option><option value="3">Bahn 3</option><option value="4">Bahn 4</option></select></div>
             <div id="comp-teams-container"></div>
-            <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN & CODE/QR ERZEUGEN</button>
+            <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN &amp; CODE/QR ERZEUGEN</button>
         </div>
 
-        <!-- VEREIN & STATISTIK -->
+        <!-- VEREIN, ARCHIV & STATISTIK -->
         <div id="panel-stats" style="display:none; text-align:left;">
             <div id="stats-need-auth" class="setup-card" style="text-align:center;">
                 <strong>🔒 Geschützter Vereinsbereich</strong><br>
-                <p style="color:#555; margin-bottom:0;">Bitte oben anmelden oder einen Account erstellen, um deine Vereins-Auswertungen, Mannschaften, Trainings-QR-Codes und Moderationsrechte zu öffnen.</p>
+                <p style="color:#555; margin-bottom:0;">Bitte oben anmelden oder einen Account erstellen, um deine Vereins-Auswertungen, das Wettkampf-Archiv, Mannschaften und Moderationsrechte zu öffnen.</p>
             </div>
 
             <div id="stats-authed-wrap" style="display:none;">
                 <div class="setup-card">
-                    <h3 style="margin-top:0;">📈 Auswertungen & Entwicklung (<span id="stats-scope-label"></span>)</h3>
+                    <h3 style="margin-top:0;">🏆 Vergangene Wettkämpfe (Archiv – schreibgeschützt)</h3>
+                    <div class="form-row-3">
+                        <div class="form-group"><label for="arch-filter-league">Liga:</label><select id="arch-filter-league" onchange="renderArchivedCompetitions()"><option value="">Alle Ligen</option></select></div>
+                        <div class="form-group"><label for="arch-filter-location">Spielort:</label><select id="arch-filter-location" onchange="renderArchivedCompetitions()"><option value="">Alle Spielorte</option></select></div>
+                        <div class="form-group"><label for="arch-filter-search">Spielnummer / Spieltag / Datum:</label><input type="text" id="arch-filter-search" oninput="renderArchivedCompetitions()" placeholder="Suchen..."></div>
+                    </div>
+                    <div class="scroll-area">
+                        <table><thead><tr><th>Liga</th><th>Spieltag / Datum</th><th>Spielort</th><th>Spielnr.</th><th>Modus</th><th>Ergebnis / Teams</th><th>Aktion</th></tr></thead><tbody id="archive-comp-tbody"></tbody></table>
+                    </div>
+                </div>
+
+                <div class="setup-card">
+                    <h3 style="margin-top:0;">📈 Auswertungen &amp; Entwicklung (<span id="stats-scope-label"></span>)</h3>
                     <div class="form-row-3">
                         <div class="form-group"><label for="stat-filter-player">Kegler:</label><select id="stat-filter-player" onchange="renderStatistics()"><option value="">Alle Kegler</option></select></div>
                         <div class="form-group"><label for="stat-filter-type">Art:</label><select id="stat-filter-type" onchange="renderStatistics()"><option value="">Alle (Training + Wettkampf)</option><option value="competition">Nur Wettkampf</option><option value="training">Nur Training</option><option value="single">Nur Einzeltest</option></select></div>
@@ -326,12 +354,12 @@
                     <div class="chart-wrap"><canvas id="stats-chart"></canvas></div>
                     <h4 style="margin:14px 0 6px;">Vergleich nach Spielort (Kegelbahn)</h4>
                     <div class="scroll-area"><table><thead><tr><th>Spielort</th><th>Spiele</th><th>Ø Holz</th><th>Bestwert</th><th>Ø Ratten</th></tr></thead><tbody id="stats-location-tbody"></tbody></table></div>
-                    <h4 style="margin:16px 0 6px;">Gespeicherte Spiele & Trainings</h4>
+                    <h4 style="margin:16px 0 6px;">Gespeicherte Einzelergebnisse &amp; Trainings</h4>
                     <div class="scroll-area"><table><thead><tr><th>Datum</th><th>Art</th><th>Kegler</th><th>Team / Verein</th><th>Spielort</th><th>Modus</th><th>Holz</th><th>+/-</th><th>Ratten</th><th>Aktion</th></tr></thead><tbody id="stats-history-tbody"></tbody></table></div>
                 </div>
 
                 <div class="setup-card" id="club-admin-card" style="display:none;">
-                    <h3 style="margin-top:0;">⚙️ Vereinsverwaltung, Trainings-QR & Rechte</h3>
+                    <h3 style="margin-top:0;">⚙️ Vereinsverwaltung, Trainings-QR &amp; Rechte</h3>
                     <div id="mod-only-controls" style="display:none;">
                         <div class="form-row-2" style="background:#f4f8fb; padding:12px; border-radius:10px; border:1px solid #c5d6e6; margin-bottom:14px;">
                             <div>
@@ -353,9 +381,9 @@
                         </div>
                     </div>
                     <div id="writer-only-hint" style="display:none; padding:10px; background:#f9f9f9; border:1px solid #ddd; border-radius:8px; margin-bottom:12px; font-size:0.9rem;">ℹ️ Du bist in diesem Verein als <strong>Schreiber</strong> eingetragen.</div>
-                    <h4 style="margin:10px 0 6px;">Mannschaften, Kegler & Trainings-QR-Codes</h4>
+                    <h4 style="margin:10px 0 6px;">Mannschaften, Kegler &amp; Trainings-QR-Codes</h4>
                     <div id="roster-list" style="margin-bottom:14px;"></div>
-                    <h4 style="margin:14px 0 6px;">Mitglieder & Moderationsrechte</h4>
+                    <h4 style="margin:14px 0 6px;">Mitglieder &amp; Moderationsrechte</h4>
                     <div id="members-list"></div>
                 </div>
             </div>
@@ -363,7 +391,7 @@
     </div>
 
     <div class="setup-footer">
-        SV Rogäsen e. V. • SKVB Brandenburg<br>Version 22.0 (Auswechseln & Abbruch = Minusholz)<br>
+        SV Rogäsen e. V. • SKVB Brandenburg<br>Version 24.0 (Einzeltraining beenden &amp; Nummer freigeben)<br>
         <button type="button" class="btn-nav btn-sm" style="margin-top:8px;" onclick="openAppHomeQrModal()">📱 QR-Code für Startseite (zum Weitergeben)</button>
     </div>
 </div>
@@ -371,14 +399,16 @@
 <!-- WETTKAMPF-HUB -->
 <div id="comp-hub">
     <div class="no-print">
-        <button type="button" class="btn-nav" onclick="leaveCompetition()">⬅ Startseite</button>
-        <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
-        <button type="button" class="btn-nav btn-blue" onclick="openLiveView(false)">📺 Live-Spielstände</button>
-        <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openReportView()">📊 Gesamttabelle & Bericht</button>
+        <button type="button" class="btn-nav" id="btn-hub-back" onclick="leaveCompetition()">⬅ Startseite</button>
+        <button type="button" class="btn-nav" id="btn-hub-refresh" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
+        <button type="button" class="btn-nav btn-blue" id="btn-hub-live" onclick="openLiveView(false)">📺 Live-Spielstände</button>
+        <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openReportView()">📊 Gesamttabelle &amp; Bericht</button>
+        <button type="button" class="btn-nav btn-red" id="btn-finish-event" style="display:none;" onclick="finishCompetitionEvent()">🔒 Wettkampf beenden</button>
     </div>
+    <div id="hub-readonly-banner" class="readonly-banner" style="display:none;">🔒 ABGESCHLOSSENER WETTKAMPF – nur Ansicht &amp; PDF (nicht mehr bearbeitbar)</div>
     <div id="hub-code-banner" class="code-banner">
         <div>
-            <div style="font-size:0.82rem; font-weight:700; color:#444;">SESSION-CODE (für Schreiber-Handys/Tablets):</div>
+            <div style="font-size:0.82rem; font-weight:700; color:#444;">WETTKAMPF-CODE (für Schreiber-Handys/Tablets):</div>
             <div class="code-digits" id="hub-room-code">------</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -399,29 +429,23 @@
 <div id="live-view">
     <div class="no-print">
         <button type="button" class="btn-nav" id="btn-live-back" onclick="handleLiveBack()">⬅ Zurück</button>
-        <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
+        <button type="button" class="btn-nav" id="btn-live-refresh" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
         <button type="button" class="btn-nav btn-blue" id="btn-live-qr" onclick="openLiveQrModal()">📱 Live-QR teilen</button>
     </div>
-    <div class="live-meta-bar"><div><span class="live-dot"></span><strong id="live-title-bar">LIVE-SPIELSTÄNDE</strong></div><div id="live-updated-at">Aktualisiert: --:--:--</div></div>
+    <div class="live-meta-bar"><div><span class="live-dot" id="live-dot"></span><strong id="live-title-bar">LIVE-SPIELSTÄNDE</strong></div><div id="live-updated-at">Aktualisiert: --:--:--</div></div>
     <header>
         <div class="header-brand"><img src="SKVB_logo_neu.png" alt="SKVB Logo" class="header-logo"><div><strong id="live-header-title" style="font-size:1.35rem;">LIVE-ANZEIGETAFEL</strong><br><span id="live-subtitle" style="font-size:0.9rem; color:#444;"></span></div></div>
         <div style="text-align:right"><div id="live-mode" style="font-size:0.9rem; font-weight:bold;"></div><div id="live-date" style="font-size:0.9rem;"></div></div>
     </header>
 
-    <!-- GROSSE BAHN-ANZEIGE (EINZELTRAINING) -->
     <div id="live-single-board" style="display:none;">
         <div class="sb-big-grid">
             <div class="sb-big-card light"><div class="sb-big-label">Aktueller Stand (+/-)</div><div class="sb-big-value" id="sb-pm">0</div></div>
             <div class="sb-big-card"><div class="sb-big-label">Wurf</div><div class="sb-big-value" id="sb-wurf">0 / 0</div></div>
         </div>
-        <div class="sb-sub-bar">
-            <div>Holz: <span id="sb-holz">0</span></div>
-            <div>Ratten: <span id="sb-ratten">0</span></div>
-            <div>Bahn: <span id="sb-lane">-</span></div>
-        </div>
+        <div class="sb-sub-bar"><div>Holz: <span id="sb-holz">0</span></div><div>Ratten: <span id="sb-ratten">0</span></div><div>Bahn: <span id="sb-lane">-</span></div></div>
     </div>
 
-    <!-- MEHRSPIELER LIVE-ANZEIGE -->
     <div id="live-multi-board">
         <div class="report-section"><h3>🔥 Aktuell auf den Bahnen</h3><div id="live-active-cards" class="live-cards-grid"></div></div>
         <div class="report-section">
@@ -435,28 +459,24 @@
     </div>
 </div>
 
-<!-- EINZELSPIEL / EINZELBERICHT -->
+<!-- EINZELSPIEL / EINZELTRAINING -->
 <div id="main-app">
     <div class="no-print">
         <button type="button" class="btn-nav" id="btn-main-back" onclick="handleMainBack()">⬅ NEU</button>
         <button type="button" class="btn-nav" id="btn-comp-sub" style="display:none;" onclick="openSubModal()">🔄 Auswechseln</button>
-        <button type="button" class="btn-nav btn-ok" id="btn-finish-to-table" style="display:none;" onclick="finishCompPlayerGame()">✅ Spiel beenden & in Tabelle eintragen</button>
-        <button type="button" class="btn-nav btn-ok" id="btn-save-single-cloud" style="display:none;" onclick="saveSingleGameToCloud(false)">💾 In Datenbank speichern</button>
+        <button type="button" class="btn-nav btn-ok" id="btn-finish-to-table" style="display:none;" onclick="finishCompPlayerGame()">✅ Spiel beenden &amp; in Tabelle eintragen</button>
+        <button type="button" class="btn-nav btn-ok" id="btn-save-single-cloud" style="display:none;" onclick="saveSingleGameToCloud(false, false)">💾 Zwischenspeichern</button>
         <button type="button" class="btn-nav btn-blue" id="btn-single-live" style="display:none;" onclick="openSingleLiveQr()">📺 Bahnanzeige / QR</button>
+        <button type="button" class="btn-nav btn-red" id="btn-finish-single-training" style="display:none;" onclick="finishSingleTraining()">🔒 Training beenden</button>
         <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openFinishModal('single')">🏁 Einzelbericht PDF</button>
     </div>
     <header>
         <div class="header-brand"><img src="SKVB_logo_neu.png" alt="SKVB Logo" class="header-logo"><div><strong id="display-name" style="font-size:1.35rem;"></strong><br><span id="display-club" style="font-size:0.9rem; color:#444;"></span></div></div>
         <div style="text-align:right"><div id="display-mode" style="font-size: 0.9rem; font-weight:bold;"></div><div id="date" style="font-size: 0.9rem;"></div></div>
     </header>
-
     <div id="single-note-banner" class="note-banner"></div>
-
     <div class="scroll-area">
-        <table>
-            <thead><tr><th class="col-bahn">Bahn</th><th colspan="10">Einzelergebnisse</th><th style="width:60px">Hlz</th><th style="width:60px">+/-</th><th style="width:80px">Trend</th></tr></thead>
-            <tbody id="tbody"></tbody>
-        </table>
+        <table><thead><tr><th class="col-bahn">Bahn</th><th colspan="10">Einzelergebnisse</th><th style="width:60px">Hlz</th><th style="width:60px">+/-</th><th style="width:80px">Trend</th></tr></thead><tbody id="tbody"></tbody></table>
     </div>
     <div id="dreibahn-summary">
         <div class="db-grid">
@@ -466,10 +486,7 @@
         </div>
     </div>
     <div class="summary-grid" id="freq"></div>
-    <div class="ratten-info">
-        <span>Ratten (0er): <span id="r-c">0</span></span>
-        <span id="single-game-status-text"></span>
-    </div>
+    <div class="ratten-info"><span>Ratten (0er): <span id="r-c">0</span></span><span id="single-game-status-text"></span></div>
     <div class="total">HOLZ: <span id="tH">0</span> | STAND: <span id="tP">0</span></div>
     <div class="print-comment-area"><strong>Bemerkungen:</strong><br><span class="final-comment-text"></span></div>
 </div>
@@ -477,11 +494,12 @@
 <!-- GESAMT-SPIELBERICHT -->
 <div id="report-view">
     <div class="no-print">
-        <button type="button" class="btn-nav" onclick="backToHub()">⬅ Zurück zur Übersicht</button>
-        <button type="button" class="btn-nav btn-blue" onclick="openLiveView(false)">📺 Live-Spielstände</button>
-        <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
+        <button type="button" class="btn-nav" id="btn-report-back" onclick="backToHub()">⬅ Zurück zur Übersicht</button>
+        <button type="button" class="btn-nav btn-blue" id="btn-report-live" onclick="openLiveView(false)">📺 Live-Spielstände</button>
+        <button type="button" class="btn-nav" id="btn-report-refresh" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
         <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openFinishModal('comp')">🏁 Gesamtbericht PDF</button>
     </div>
+    <div id="report-readonly-banner" class="readonly-banner" style="display:none;">🔒 ABGESCHLOSSENER WETTKAMPF (SCHREIBGESCHÜTZT)</div>
     <header>
         <div class="header-brand"><img src="SKVB_logo_neu.png" alt="SKVB Logo" class="header-logo"><div><strong id="report-main-title" style="font-size:1.35rem;">OFFIZIELLER SPIELBERICHT</strong><br><span id="report-subtitle" style="font-size:0.9rem; color:#444;"></span></div></div>
         <div style="text-align:right"><div id="report-mode" style="font-size:0.9rem; font-weight:bold;"></div><div id="report-date" style="font-size:0.9rem;"></div></div>
@@ -512,7 +530,7 @@
     </div>
 </div>
 
-<!-- UNVOLLSTÄNDIGES SPIEL MODAL (ABBRUCH ODER AUSWECHSLUNG) -->
+<!-- UNVOLLSTÄNDIGES SPIEL MODAL -->
 <div id="finish-choice-modal" class="overlay-modal">
     <div class="modal-card" style="text-align:left;">
         <h3 style="margin-top:0;">⚠️ Spiel noch nicht beendet</h3>
@@ -528,14 +546,8 @@
     <div class="modal-card" style="text-align:left;">
         <h3 style="margin-top:0;">🔄 Auswechselspieler einsetzen</h3>
         <p id="sub-modal-info" style="font-size:0.9rem; color:#444;"></p>
-        <div class="form-group" id="sub-preset-wrap">
-            <label for="sub-player-preset">Aus Vereinsliste wählen (optional):</label>
-            <select id="sub-player-preset" onchange="applySubPreset()"><option value="">-- Freie Eingabe --</option></select>
-        </div>
-        <div class="form-group">
-            <label for="sub-player-name">Name des Auswechselspielers:</label>
-            <input type="text" id="sub-player-name" placeholder="Name eingeben...">
-        </div>
+        <div class="form-group" id="sub-preset-wrap"><label for="sub-player-preset">Aus Vereinsliste wählen (optional):</label><select id="sub-player-preset" onchange="applySubPreset()"><option value="">-- Freie Eingabe --</option></select></div>
+        <div class="form-group"><label for="sub-player-name">Name des Auswechselspielers:</label><input type="text" id="sub-player-name" placeholder="Name eingeben..."></div>
         <button type="button" class="btn-start btn-green" onclick="confirmSubstitution()">✅ Auswechslung bestätigen</button>
         <button type="button" class="btn-nav" style="width:100%; margin-top:8px;" onclick="document.getElementById('sub-modal').style.display='none'">Abbrechen</button>
     </div>
@@ -564,7 +576,7 @@
     const db = (window.supabase && typeof window.supabase.createClient === 'function')
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-    const STATE_KEY = 'skvb_kladde_state_v7';
+    const STATE_KEY = 'skvb_kladde_state_v9';
     const DEVICE_KEY = 'skvb_device_id';
     const ACTIVE_CLUB_KEY = 'skvb_active_club_id';
     const MODE_LABELS = { "dreibahn": "Dreibahn (Bohle / Schere / Classic)", "100": "100 Wurf (2 Bahnen)", "120-2": "120 Wurf (2 Bahnen)", "120-4": "120 Wurf (4 Bahnen)" };
@@ -584,15 +596,27 @@
     let qrTargetPlayer = null, qrSession = null, activeQrModalPlayerId = null, activeQrModalUrl = '';
     let isSpectatorLive = false, currentView = "setup";
     let config = { name: "", club: "", mode: "", start: 1, location: "", eventType: "training", playerId: null, order: [], comment: "" };
-    let singleBuffer = { warmup: ["", "", "", "", ""], throws: [], eventId: null, gameId: null, liveCode: null, finalSaved: false };
+    let singleBuffer = { warmup: ["", "", "", "", ""], throws: [], eventId: null, gameId: null, liveCode: null, finalSaved: false, finished: false };
     let isAlertActive = false, alertOrigin = "", pdfContext = "single", activeCompRef = null;
 
-    let comp = { eventId: null, roomCode: "", eventType: "competition", clubId: null, mode: "dreibahn", start: 1, location: "", eventDate: new Date().toISOString().slice(0, 10), order: [], finishSeq: 0, comment: "", teams: [] };
-    let clubTeams = [], clubPlayers = [], clubMembers = [], allStatsGames = [];
+    let comp = {
+        eventId: null, roomCode: "", status: "active", eventType: "competition", clubId: null, createdBy: null,
+        mode: "dreibahn", start: 1, location: "", league: "", matchday: "", matchNumber: "",
+        eventDate: new Date().toISOString().slice(0, 10), order: [], finishSeq: 0, comment: "", teams: []
+    };
+    let clubTeams = [], clubPlayers = [], clubMembers = [], allStatsGames = [], archivedComps = [];
     let statsChartInstance = null, realtimeChannel = null, syncTimer = null, singleSyncTimer = null, pollTimer = null;
 
-    function esc(str) {
-        return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function esc(str) { return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function isCompReadOnly() { return comp.status === 'finished'; }
+
+    function formatCompMeta(c) {
+        const parts = [];
+        if (c.league) parts.push(c.league);
+        if (c.matchday) parts.push(c.matchday);
+        if (c.matchNumber) parts.push(`Spielnr. ${c.matchNumber}`);
+        if (c.location) parts.push(`Ort: ${c.location}`);
+        return parts.join(' · ');
     }
 
     function formatPlayerNames(pl) {
@@ -619,10 +643,13 @@
             if (localStorage.getItem('kegel_club')) document.getElementById('club-name').value = localStorage.getItem('kegel_club');
             activeClubId = localStorage.getItem(ACTIVE_CLUB_KEY) || '';
         } catch (e) {}
+        const dateEl = document.getElementById('comp-date');
+        if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+
         updateLaneSelection(); updateCompLaneSelection(); updateQrLaneSelection(); renderTeamInputs();
         window.addEventListener('keydown', (e) => { if (isAlertActive && e.key === "Enter") closeAlert(); });
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && comp.roomCode && ['hub', 'report', 'live'].includes(currentView)) refreshCompetitionFromCloud(true);
+            if (document.visibilityState === 'visible' && comp.roomCode && !isCompReadOnly() && ['hub', 'report', 'live'].includes(currentView)) refreshCompetitionFromCloud(true);
         });
         bootCloudSession();
     }
@@ -631,10 +658,8 @@
     if (document.readyState !== 'loading') initSetup();
 
     function setCloudStatus(ok, text) {
-        const el = document.getElementById('cloud-status-pill');
-        if (!el) return;
-        el.className = 'cloud-pill ' + (ok ? 'cloud-ok' : 'cloud-off');
-        el.innerText = text;
+        const el = document.getElementById('cloud-status-pill'); if (!el) return;
+        el.className = 'cloud-pill ' + (ok ? 'cloud-ok' : 'cloud-off'); el.innerText = text;
     }
 
     async function bootCloudSession() {
@@ -652,10 +677,7 @@
             else if (liveCode && liveCode.trim().length >= 6) await joinRoomLiveView(liveCode.trim());
             else if (urlCode && urlCode.trim().length >= 6) await joinRoomByCode(urlCode.trim());
             else restoreState();
-        } catch (err) {
-            console.warn('Cloud-Init:', err);
-            setCloudStatus(false, '🟡 Cloud nicht erreichbar');
-        }
+        } catch (err) { console.warn('Cloud-Init:', err); setCloudStatus(false, '🟡 Cloud nicht erreichbar'); }
     }
 
     // --- QR-MODALS ---
@@ -673,63 +695,36 @@
     }
 
     function openRoomQrModal() {
-        if (!comp.roomCode) return;
+        if (!comp.roomCode || isCompReadOnly()) return;
         const url = `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(comp.roomCode)}`;
-        const isT = comp.eventType === 'training';
         activeQrModalPlayerId = null;
-        showQrModalContent({
-            badge: isT ? 'GRUPPEN-TRAINING SCHREIBER-QR' : 'WETTKAMPF SCHREIBER-QR',
-            title: `Code: ${comp.roomCode}`,
-            subtitle: `${MODE_LABELS[comp.mode] || comp.mode}${comp.location ? ' · ' + comp.location : ''}`,
-            desc: 'Schreiber scannt diesen Code mit der Handy-Kamera – die App öffnet sich <strong>sofort in diesem ' + (isT ? 'Training' : 'Wettkampf') + '</strong>.',
-            url, showRegen: false
-        });
+        showQrModalContent({ badge: 'WETTKAMPF SCHREIBER-QR', title: `Code: ${comp.roomCode}`, subtitle: `${MODE_LABELS[comp.mode] || comp.mode}${comp.location ? ' · ' + comp.location : ''}`, desc: 'Schreiber scannt diesen Code mit der Handy-Kamera – die App öffnet sich <strong>sofort in diesem Wettkampf</strong>.', url, showRegen: false });
     }
 
     function openLiveQrModal() {
-        const code = comp.roomCode || singleBuffer.liveCode;
-        if (!code) return;
+        const code = comp.roomCode || singleBuffer.liveCode; if (!code || isCompReadOnly()) return;
         const url = `${window.location.origin}${window.location.pathname}?live=${encodeURIComponent(code)}`;
         activeQrModalPlayerId = null;
-        showQrModalContent({
-            badge: 'LIVE-BAHNANZEIGE / SPIELSTÄNDE',
-            title: `Live-Code: ${code}`,
-            subtitle: `${MODE_LABELS[comp.mode || config.mode] || comp.mode || config.mode}`,
-            desc: 'Auf dem Kegler-Handy oder Zuschauer-Gerät scannen, um <strong>Stand (+/-) und Wurf</strong> live zu verfolgen.',
-            url, showRegen: false
-        });
+        showQrModalContent({ badge: 'LIVE-BAHNANZEIGE / SPIELSTÄNDE', title: `Live-Code: ${code}`, subtitle: `${MODE_LABELS[comp.mode || config.mode] || comp.mode || config.mode}`, desc: 'Auf dem Kegler-Handy oder Zuschauer-Gerät scannen, um <strong>Stand (+/-) und Wurf</strong> live zu verfolgen.', url, showRegen: false });
     }
 
     async function openSingleLiveQr() {
+        if (singleBuffer.finished) return;
         if (!db) return alert('Keine Cloud-Verbindung verfügbar.');
         if (!currentUser && !qrSession) return alert('Für die Live-Bahnanzeige auf einem zweiten Handy bitte kurz oben anmelden oder über den Trainings-QR-Code des Keglers starten.');
-        const ok = await saveSingleGameToCloud(true);
+        const ok = await saveSingleGameToCloud(true, false);
         if (!ok || !singleBuffer.liveCode) return;
         const url = `${window.location.origin}${window.location.pathname}?live=${encodeURIComponent(singleBuffer.liveCode)}`;
         activeQrModalPlayerId = null;
-        showQrModalContent({
-            badge: 'BAHNANZEIGE FÜR KEGLER (LIVE)',
-            title: config.name,
-            subtitle: `${MODE_LABELS[config.mode] || config.mode}${config.location ? ' · ' + config.location : ''}`,
-            desc: 'Kegler scannt diesen Code mit seinem Handy und sieht groß <strong>Stand (+/-) und Wurfanzahl</strong> live nach jedem Wurf.',
-            url, showRegen: false
-        });
+        showQrModalContent({ badge: 'BAHNANZEIGE FÜR KEGLER (LIVE)', title: `${config.name} · Code ${singleBuffer.liveCode}`, subtitle: `${MODE_LABELS[config.mode] || config.mode}${config.location ? ' · ' + config.location : ''}`, desc: 'Kegler scannt diesen Code mit seinem Handy (oder gibt Code <strong>' + esc(singleBuffer.liveCode) + '</strong> unter „Live“ ein) und sieht groß <strong>Stand (+/-) und Wurfanzahl</strong>.', url, showRegen: false });
     }
 
     function openAppHomeQrModal() {
         activeQrModalPlayerId = null;
-        showQrModalContent({
-            badge: 'SKVB KEGELKLADDE STARTSEITE', title: 'App-Link per QR-Code', subtitle: 'Handy · Tablet · PC',
-            desc: 'Mit der Handy-Kamera scannen, um die Kegelkladde direkt im Browser zu öffnen.',
-            url: `${window.location.origin}${window.location.pathname}`, showRegen: false
-        });
+        showQrModalContent({ badge: 'SKVB KEGELKLADDE STARTSEITE', title: 'App-Link per QR-Code', subtitle: 'Handy · Tablet · PC', desc: 'Mit der Handy-Kamera scannen, um die Kegelkladde direkt im Browser zu öffnen.', url: `${window.location.origin}${window.location.pathname}`, showRegen: false });
     }
 
-    function openSelectedSinglePlayerQr() {
-        const pid = document.getElementById('single-player-preset').value;
-        if (!pid) return alert('Bitte zuerst einen gespeicherten Kegler auswählen.');
-        openPlayerQrModal(pid);
-    }
+    function openSelectedSinglePlayerQr() { const pid = document.getElementById('single-player-preset').value; if (!pid) return alert('Bitte zuerst einen gespeicherten Kegler auswählen.'); openPlayerQrModal(pid); }
 
     async function openQrTrainingLanding(token) {
         if (!db) return alert('Keine Cloud-Verbindung verfügbar.');
@@ -748,13 +743,9 @@
                     const st = JSON.parse(raw);
                     if (st && st.view === 'main' && st.qrSession && st.qrSession.token === token) {
                         qrSession = st.qrSession; config = st.config; singleBuffer = st.singleBuffer;
-                        document.getElementById('btn-main-back').innerText = "⬅ NEU";
-                        document.getElementById('btn-finish-to-table').style.display = 'none';
-                        document.getElementById('btn-comp-sub').style.display = 'none';
-                        document.getElementById('btn-save-single-cloud').style.display = 'inline-block';
-                        document.getElementById('btn-single-live').style.display = 'inline-block';
+                        setupSingleActionButtons();
                         document.getElementById('final-comment-input').value = config.comment || "";
-                        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null);
+                        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null, !!singleBuffer.finished);
                     }
                 }
             } catch (e) {}
@@ -768,10 +759,20 @@
         if (!modeEl || !laneGroup || !ls) return;
         if (modeEl.value === "dreibahn") { laneGroup.style.display = 'none'; return; }
         laneGroup.style.display = 'block';
-        const cur = ls.value;
-        ls.innerHTML = '<option value="1">Bahn 1</option><option value="2">Bahn 2</option>';
+        const cur = ls.value; ls.innerHTML = '<option value="1">Bahn 1</option><option value="2">Bahn 2</option>';
         if (modeEl.value === "120-4") ls.innerHTML += '<option value="3">Bahn 3</option><option value="4">Bahn 4</option>';
         ls.value = (parseInt(cur, 10) > 2 && modeEl.value !== "120-4") ? "1" : cur;
+    }
+
+    function setupSingleActionButtons() {
+        const canCloud = db && (currentUser || qrSession);
+        const isDone = !!singleBuffer.finished;
+        document.getElementById('btn-main-back').innerText = "⬅ NEU";
+        document.getElementById('btn-finish-to-table').style.display = 'none';
+        document.getElementById('btn-comp-sub').style.display = 'none';
+        document.getElementById('btn-save-single-cloud').style.display = (!isDone && canCloud) ? 'inline-block' : 'none';
+        document.getElementById('btn-single-live').style.display = (!isDone && canCloud) ? 'inline-block' : 'none';
+        document.getElementById('btn-finish-single-training').style.display = !isDone ? 'inline-block' : 'none';
     }
 
     function startQrTraining() {
@@ -781,14 +782,10 @@
         qrSession = { token: qrTargetPlayer.token, sessionCode: '' };
         config = { name: qrTargetPlayer.player_name, club: `${qrTargetPlayer.team_name} (Training per QR)`, mode, start, location, eventType: 'training', playerId: qrTargetPlayer.player_id, order: [], comment: "" };
         const totalThrows = buildOrder(mode, start).reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
-        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null, liveCode: null, finalSaved: false };
-        document.getElementById('btn-main-back').innerText = "⬅ NEU";
-        document.getElementById('btn-finish-to-table').style.display = 'none';
-        document.getElementById('btn-comp-sub').style.display = 'none';
-        document.getElementById('btn-save-single-cloud').style.display = 'inline-block';
-        document.getElementById('btn-single-live').style.display = 'inline-block';
+        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null, liveCode: null, finalSaved: false, finished: false };
+        setupSingleActionButtons();
         document.getElementById('final-comment-input').value = "";
-        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null);
+        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null, false);
         saveState();
     }
 
@@ -799,12 +796,7 @@
         if (!pl || !pl.training_token) return alert('Für diesen Kegler liegt noch kein QR-Token vor.');
         activeQrModalPlayerId = playerId;
         const team = clubTeams.find(t => t.id === pl.team_id), clubObj = myClubs.find(c => c.id === activeClubId);
-        showQrModalContent({
-            badge: 'TRAININGS-QR-CODE (NUR TRAINING)', title: pl.name,
-            subtitle: `${team ? team.name + ' · ' : ''}${clubObj ? clubObj.name : ''}`,
-            desc: 'Schreiber scannt diesen Code mit der Handy-Kamera und kann <strong>ohne Anmeldung</strong> ein Training für diesen Kegler schreiben.',
-            url: getPlayerQrUrl(pl.training_token), showRegen: (activeClubRole === 'admin' || activeClubRole === 'moderator')
-        });
+        showQrModalContent({ badge: 'TRAININGS-QR-CODE (NUR TRAINING)', title: pl.name, subtitle: `${team ? team.name + ' · ' : ''}${clubObj ? clubObj.name : ''}`, desc: 'Schreiber scannt diesen Code mit der Handy-Kamera und kann <strong>ohne Anmeldung</strong> ein Training für diesen Kegler schreiben.', url: getPlayerQrUrl(pl.training_token), showRegen: (activeClubRole === 'admin' || activeClubRole === 'moderator') });
     }
 
     function closeQrModal() { document.getElementById('qr-modal').style.display = 'none'; document.body.classList.remove('printing-qr'); }
@@ -812,12 +804,8 @@
     function printPlayerQr() { document.body.classList.add('printing-qr'); window.print(); setTimeout(() => document.body.classList.remove('printing-qr'), 500); }
     async function regenerateCurrentPlayerQr() {
         if (!activeQrModalPlayerId || !confirm('Neuen Trainings-QR-Code erzeugen? Der bisherige QR-Code dieses Keglers funktioniert danach nicht mehr.')) return;
-        try {
-            const { error } = await db.rpc('regenerate_player_training_token', { p_player_id: activeQrModalPlayerId });
-            if (error) throw error;
-            await loadClubData(); openPlayerQrModal(activeQrModalPlayerId);
-            alert('✅ Neuer QR-Code erzeugt! Der alte Code ist gesperrt.');
-        } catch (err) { alert('Fehler: ' + (err.message || err)); }
+        try { const { error } = await db.rpc('regenerate_player_training_token', { p_player_id: activeQrModalPlayerId }); if (error) throw error; await loadClubData(); openPlayerQrModal(activeQrModalPlayerId); alert('✅ Neuer QR-Code erzeugt! Der alte Code ist gesperrt.'); }
+        catch (err) { alert('Fehler: ' + (err.message || err)); }
     }
 
     // --- AUTH & VEREINE ---
@@ -856,7 +844,7 @@
         if (!db) return;
         await db.auth.signOut();
         currentUser = null; currentProfile = null; myClubs = []; activeClubId = ''; activeClubRole = null;
-        clubTeams = []; clubPlayers = []; clubMembers = []; allStatsGames = [];
+        clubTeams = []; clubPlayers = []; clubMembers = []; allStatsGames = []; archivedComps = [];
         setCloudStatus(true, '🟢 Cloud bereit (Gast / Nicht angemeldet)');
         await refreshAuthAndClubs();
     }
@@ -910,20 +898,20 @@
                 const [tRes, pRes, evRes, mRes] = await Promise.all([
                     db.from('teams').select('*').eq('club_id', activeClubId).order('name'),
                     db.from('players').select('*').eq('club_id', activeClubId).eq('active', true).order('name'),
-                    db.from('events').select('id, room_code, event_type, location, mode, event_date, created_at')
-                        .eq('club_id', activeClubId).in('event_type', ['competition', 'training'])
-                        .not('room_code', 'like', 'S%').not('room_code', 'like', 'QR-%').not('room_code', 'like', 'L%')
-                        .order('created_at', { ascending: false }).limit(6),
+                    db.from('events').select('id, room_code, event_type, location, league, matchday, match_number, mode, event_date, created_at, status')
+                        .eq('club_id', activeClubId).eq('status', 'active').eq('event_type', 'competition')
+                        .not('room_code', 'is', null)
+                        .order('created_at', { ascending: false }).limit(8),
                     db.from('club_members').select('id, user_id, role, profiles(display_name, email)').eq('club_id', activeClubId).order('created_at')
                 ]);
                 clubTeams = tRes.data || []; clubPlayers = pRes.data || []; clubMembers = mRes.data || [];
                 renderRecentEvents(evRes.data || []);
             } else {
                 clubTeams = []; clubPlayers = []; clubMembers = [];
-                const { data: privEv } = await db.from('events').select('id, room_code, event_type, location, mode, event_date, created_at')
-                    .is('club_id', null).eq('created_by', currentUser.id).in('event_type', ['competition', 'training'])
-                    .not('room_code', 'like', 'S%').not('room_code', 'like', 'QR-%').not('room_code', 'like', 'L%')
-                    .order('created_at', { ascending: false }).limit(5);
+                const { data: privEv } = await db.from('events').select('id, room_code, event_type, location, league, matchday, match_number, mode, event_date, created_at, status')
+                    .is('club_id', null).eq('created_by', currentUser.id).eq('status', 'active').eq('event_type', 'competition')
+                    .not('room_code', 'is', null)
+                    .order('created_at', { ascending: false }).limit(8);
                 renderRecentEvents(privEv || []);
             }
             populateMasterSelects();
@@ -957,8 +945,7 @@
     function populateMasterSelects() {
         const singleSel = document.getElementById('single-player-preset'), singleQrBtn = document.getElementById('btn-single-preset-qr');
         if (singleSel) {
-            const prev = singleSel.value;
-            singleSel.innerHTML = '<option value="">-- Freie Eingabe / Gast --</option>';
+            const prev = singleSel.value; singleSel.innerHTML = '<option value="">-- Freie Eingabe / Gast --</option>';
             clubPlayers.forEach(p => { const team = clubTeams.find(t => t.id === p.team_id); singleSel.innerHTML += `<option value="${p.id}">${esc(team ? `${p.name} (${team.name})` : p.name)}</option>`; });
             singleSel.value = prev;
             if (singleQrBtn) singleQrBtn.style.display = singleSel.value ? 'inline-block' : 'none';
@@ -982,13 +969,13 @@
     }
 
     function renderRecentEvents(events) {
-        const box = document.getElementById('recent-comps-box');
-        if (!box) return;
+        const box = document.getElementById('recent-comps-box'); if (!box) return;
         if (!events || !events.length) { box.innerHTML = ''; return; }
-        box.innerHTML = '<div style="font-size:0.8rem; font-weight:700; color:#555; margin-top:4px;">Letzte Wettkämpfe & Gruppen-Trainings des Vereins:</div>';
+        box.innerHTML = '<div style="font-size:0.8rem; font-weight:700; color:#555; margin-top:4px;">Laufende Wettkämpfe:</div>';
         events.forEach(ev => {
-            const dateStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '', loc = ev.location ? ` · ${esc(ev.location)}` : '', typ = ev.event_type === 'training' ? 'Training' : 'Wettkampf';
-            box.innerHTML += `<div class="recent-event-item"><div><strong>${typ} · Code ${esc(ev.room_code)}</strong> · ${esc(MODE_LABELS[ev.mode] || ev.mode)}${loc} <small>(${dateStr})</small></div><div style="display:flex; gap:4px;"><button type="button" class="btn-nav btn-sm btn-blue" onclick="joinRoomByCode('${esc(ev.room_code)}')">Öffnen</button><button type="button" class="btn-nav btn-sm btn-dark" onclick="joinRoomLiveView('${esc(ev.room_code)}')">📺 Live</button></div></div>`;
+            const dateStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '';
+            const extra = [ev.league, ev.matchday, ev.match_number ? 'Nr. ' + ev.match_number : '', ev.location].filter(Boolean).join(' · ');
+            box.innerHTML += `<div class="recent-event-item"><div><strong>Wettkampf · Code ${esc(ev.room_code)}</strong> · ${esc(MODE_LABELS[ev.mode] || ev.mode)}${extra ? ' · ' + esc(extra) : ''} <small>(${dateStr})</small></div><div style="display:flex; gap:4px;"><button type="button" class="btn-nav btn-sm btn-blue" onclick="joinRoomByCode('${esc(ev.room_code)}')">Öffnen</button><button type="button" class="btn-nav btn-sm btn-dark" onclick="joinRoomLiveView('${esc(ev.room_code)}')">📺 Live</button></div></div>`;
         });
     }
 
@@ -1015,30 +1002,26 @@
             activeCompRef = st.activeCompRef || null; qrSession = st.qrSession || null; isSpectatorLive = !!st.isSpectatorLive;
 
             if (["hub", "report", "live"].includes(st.view)) {
-                if (comp.roomCode && db) await refreshCompetitionFromCloud(true);
+                if (comp.roomCode && !isCompReadOnly() && db) await refreshCompetitionFromCloud(true);
                 if (st.view === "report") openReportView();
                 else if (st.view === "live") openLiveView(isSpectatorLive);
-                else { showOnlyView("comp-hub"); renderHub(); startCompListeners(); }
+                else { showOnlyView("comp-hub"); renderHub(); if (!isCompReadOnly()) startCompListeners(); }
             } else if (st.view === "main") {
                 if (activeCompRef && comp.teams[activeCompRef.teamIdx] && comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx]) {
-                    const team = comp.teams[activeCompRef.teamIdx], pl = team.players[activeCompRef.playerIdx];
+                    const team = comp.teams[activeCompRef.teamIdx], pl = team.players[activeCompRef.playerIdx], ro = isCompReadOnly();
                     document.getElementById('btn-main-back').innerText = "⬅ Zurück zur Übersicht";
-                    document.getElementById('btn-finish-to-table').style.display = 'inline-block';
-                    document.getElementById('btn-comp-sub').style.display = 'inline-block';
+                    document.getElementById('btn-finish-to-table').style.display = ro ? 'none' : 'inline-block';
+                    document.getElementById('btn-comp-sub').style.display = ro ? 'none' : 'inline-block';
                     document.getElementById('btn-save-single-cloud').style.display = 'none';
                     document.getElementById('btn-single-live').style.display = 'none';
+                    document.getElementById('btn-finish-single-training').style.display = 'none';
                     document.getElementById('final-comment-input').value = pl.comment || "";
-                    openSingleSheet(formatPlayerNames(pl), team.name, comp.mode, comp.start, pl.throws, pl.warmup, pl);
+                    openSingleSheet(formatPlayerNames(pl), team.name, comp.mode, comp.start, pl.throws, pl.warmup, pl, ro);
                 } else {
                     activeCompRef = null;
-                    document.getElementById('btn-main-back').innerText = "⬅ NEU";
-                    document.getElementById('btn-finish-to-table').style.display = 'none';
-                    document.getElementById('btn-comp-sub').style.display = 'none';
-                    const canCloud = db && (currentUser || qrSession);
-                    document.getElementById('btn-save-single-cloud').style.display = canCloud ? 'inline-block' : 'none';
-                    document.getElementById('btn-single-live').style.display = canCloud ? 'inline-block' : 'none';
+                    setupSingleActionButtons();
                     document.getElementById('final-comment-input').value = config.comment || "";
-                    openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null);
+                    openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null, !!singleBuffer.finished);
                 }
             }
         } catch (e) {}
@@ -1151,60 +1134,31 @@
         config.playerId = document.getElementById('single-player-preset').value || null;
         config.comment = "";
         const totalThrows = buildOrder(config.mode, config.start).reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
-        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null, liveCode: null, finalSaved: false };
+        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null, liveCode: null, finalSaved: false, finished: false };
         try { localStorage.setItem('kegel_name', config.name); localStorage.setItem('kegel_club', config.club); } catch (e) {}
 
-        document.getElementById('btn-main-back').innerText = "⬅ NEU";
-        document.getElementById('btn-finish-to-table').style.display = 'none';
-        document.getElementById('btn-comp-sub').style.display = 'none';
-        const canCloud = db && currentUser;
-        document.getElementById('btn-save-single-cloud').style.display = canCloud ? 'inline-block' : 'none';
-        document.getElementById('btn-single-live').style.display = canCloud ? 'inline-block' : 'none';
+        setupSingleActionButtons();
         document.getElementById('final-comment-input').value = "";
-        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null);
+        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup, null, false);
         saveState();
     }
 
     function generateRoomCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
 
-    async function startTrainingSession() {
-        if (!db || !currentUser) return alert('Um eine Gruppen-Trainingseinheit mit Code & QR in der Cloud anzulegen, melde dich bitte oben kurz an.');
-        isSpectatorLive = false;
-        const mode = document.getElementById('game-mode').value, start = parseInt(document.getElementById('start-lane-select').value, 10) || 1;
-        const location = (document.getElementById('single-location').value || "").trim(), clubObj = myClubs.find(c => c.id === activeClubId);
-        const defaultTeamName = clubObj ? clubObj.name : (document.getElementById('club-name').value.trim() || 'Training');
-
-        let playersToInclude = [];
-        if (clubPlayers.length > 0) {
-            const namesInput = prompt(`Gruppen-Training anlegen (${clubPlayers.length} Vereinskegler gefunden).\n\nLeer lassen = alle ${clubPlayers.length} Vereinskegler einfügen,\noder eigene Namen kommagetrennt eingeben:`, '');
-            if (namesInput === null) return;
-            if (namesInput.trim() === '') playersToInclude = clubPlayers.map((p, idx) => ({ playerId: p.id, name: p.name, teamName: (clubTeams.find(t => t.id === p.team_id)?.name) || defaultTeamName, startNumber: idx + 1 }));
-            else playersToInclude = namesInput.split(',').map(s => s.trim()).filter(Boolean).map((n, idx) => ({ playerId: (clubPlayers.find(cp => cp.name.toLowerCase() === n.toLowerCase())?.id) || null, name: n, teamName: defaultTeamName, startNumber: idx + 1 }));
-        } else {
-            const namesInput = prompt('Namen der Trainings-Kegler (kommagetrennt, z. B. Max, Lisa, Tom):', '');
-            if (!namesInput || !namesInput.trim()) return;
-            playersToInclude = namesInput.split(',').map(s => s.trim()).filter(Boolean).map((n, idx) => ({ playerId: null, name: n, teamName: defaultTeamName, startNumber: idx + 1 }));
-        }
-        if (!playersToInclude.length) return;
-
-        comp = { eventId: null, roomCode: generateRoomCode(), eventType: 'training', clubId: activeClubId || null, mode, start, location, eventDate: new Date().toISOString().slice(0, 10), order: buildOrder(mode, start), finishSeq: 0, comment: "", teams: [] };
-        const totalThrows = comp.order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
-
-        try {
-            const { data: evData, error: evErr } = await db.from('events').insert({ room_code: comp.roomCode, event_type: 'training', club_id: comp.clubId, created_by: currentUser.id, mode: comp.mode, location: comp.location, start_lane: comp.start, event_date: comp.eventDate, finish_seq: 0, comment: '' }).select().single();
-            if (evErr) throw evErr;
-            const gameRows = playersToInclude.map(pl => ({ event_id: evData.id, club_id: comp.clubId, created_by: currentUser.id, player_id: pl.playerId, player_name: pl.name, team_name: pl.teamName, start_number: pl.startNumber, is_starter: pl.startNumber === 1, warmup_json: ["", "", "", "", ""], throws_json: new Array(totalThrows).fill(""), completed: false, aborted: false, substitutions_json: [] }));
-            const { data: insertedGames, error: gErr } = await db.from('games').insert(gameRows).select();
-            if (gErr) throw gErr;
-            hydrateCompetitionFromRows(evData, insertedGames || []);
-            showOnlyView('comp-hub'); renderHub(); startCompListeners(); saveState();
-        } catch (err) { alert('Fehler beim Anlegen der Trainingseinheit: ' + (err.message || err)); }
-    }
-
     async function startCompetition() {
         isSpectatorLive = false;
         const count = Math.min(4, Math.max(2, parseInt(document.getElementById('comp-team-count').value, 10) || 4));
-        comp = { eventId: null, roomCode: generateRoomCode(), eventType: 'competition', clubId: (currentUser && activeClubId) ? activeClubId : null, mode: document.getElementById('comp-mode').value, start: parseInt(document.getElementById('comp-start-lane').value, 10) || 1, location: (document.getElementById('comp-location').value || "").trim(), eventDate: new Date().toISOString().slice(0, 10), order: [], finishSeq: 0, comment: "", teams: [] };
+        const evDate = document.getElementById('comp-date').value || new Date().toISOString().slice(0, 10);
+        comp = {
+            eventId: null, roomCode: generateRoomCode(), status: "active", eventType: 'competition',
+            clubId: (currentUser && activeClubId) ? activeClubId : null, createdBy: currentUser ? currentUser.id : null,
+            mode: document.getElementById('comp-mode').value, start: parseInt(document.getElementById('comp-start-lane').value, 10) || 1,
+            location: (document.getElementById('comp-location').value || "").trim(),
+            league: (document.getElementById('comp-league').value || "").trim(),
+            matchday: (document.getElementById('comp-matchday').value || "").trim(),
+            matchNumber: (document.getElementById('comp-match-number').value || "").trim(),
+            eventDate: evDate, order: [], finishSeq: 0, comment: "", teams: []
+        };
         comp.order = buildOrder(comp.mode, comp.start);
         const totalThrows = comp.order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
 
@@ -1224,8 +1178,18 @@
 
         if (db && currentUser) {
             try {
-                const { data: evData, error: evErr } = await db.from('events').insert({ room_code: comp.roomCode, event_type: 'competition', club_id: comp.clubId, created_by: currentUser.id, mode: comp.mode, location: comp.location, start_lane: comp.start, event_date: comp.eventDate, finish_seq: 0, comment: '' }).select().single();
-                if (evErr) throw evErr;
+                let evData = null;
+                for (let attempt = 0; attempt < 5; attempt++) {
+                    const { data, error } = await db.from('events').insert({
+                        room_code: comp.roomCode, status: 'active', event_type: 'competition', club_id: comp.clubId, created_by: currentUser.id,
+                        mode: comp.mode, location: comp.location, league: comp.league, matchday: comp.matchday, match_number: comp.matchNumber,
+                        start_lane: comp.start, event_date: comp.eventDate, finish_seq: 0, comment: ''
+                    }).select().single();
+                    if (!error) { evData = data; break; }
+                    if (error.code === '23505') { comp.roomCode = generateRoomCode(); continue; }
+                    throw error;
+                }
+                if (!evData) throw new Error('Konnte keinen freien Code vergeben.');
                 comp.eventId = evData.id;
                 const gameRows = [];
                 comp.teams.forEach(team => team.players.forEach(pl => gameRows.push({ event_id: comp.eventId, club_id: comp.clubId, created_by: currentUser.id, player_id: pl.playerId, player_name: pl.name, team_name: team.name, start_number: pl.startNumber, is_starter: pl.isStarter, warmup_json: pl.warmup, throws_json: pl.throws, completed: false, aborted: false, substitutions_json: [] })));
@@ -1238,26 +1202,54 @@
         showOnlyView('comp-hub'); renderHub(); startCompListeners(); saveState();
     }
 
+    async function finishCompetitionEvent() {
+        if (isCompReadOnly()) return;
+        const openCount = comp.teams.reduce((s, t) => s + t.players.filter(p => !p.completed).length, 0);
+        const msg = openCount > 0
+            ? `Achtung: ${openCount} Spieler sind noch nicht abgeschlossen!\n\nWenn du den Wettkampf jetzt endgültig beendest:\n• Es sind danach KEINE Änderungen mehr möglich.\n• Die 6-stellige Nummer (${comp.roomCode || '-'}) wird wieder frei.\n• Der Wettkampf verschwindet aus der aktiven Übersicht und bleibt im Archiv abrufbar.\n\nTrotzdem endgültig beenden?`
+            : `Wettkampf jetzt endgültig beenden?\n\n• Danach kann nichts mehr bearbeitet werden.\n• Die 6-stellige Nummer (${comp.roomCode || '-'}) wird wieder frei.\n• Der Wettkampf bleibt im Archiv unter "Vergangene Wettkämpfe" abrufbar.`;
+        if (!confirm(msg)) return;
+
+        if (db && comp.eventId) {
+            try {
+                const { data, error } = await db.rpc('finish_room_event', { p_event_id: comp.eventId });
+                if (error) throw error;
+                comp.status = data.status || 'finished'; comp.roomCode = '';
+            } catch (err) { return alert('Fehler beim Beenden: ' + (err.message || err)); }
+        } else { comp.status = 'finished'; comp.roomCode = ''; }
+
+        stopCompListeners(); clearSavedState(); openReportView();
+        alert('✅ Wettkampf wurde beendet, gesperrt und ins Archiv verschoben! Die Nummer ist wieder frei.');
+    }
+
     async function loadRoomIntoMemory(passedCode) {
         if (!db) { alert('Keine Cloud-Verbindung verfügbar.'); return false; }
         const code = String(passedCode || document.getElementById('join-code-input').value || '').trim().toUpperCase();
-        if (code.length < 6) { alert('Bitte einen gültigen Code eingeben.'); return false; }
+        if (code.length < 6) { alert('Bitte einen gültigen 6-stelligen Code eingeben.'); return false; }
         try {
             const { data, error } = await db.rpc('get_room_by_code', { p_code: code });
             if (error) throw error;
-            if (!data || !data.event) { alert(`Kein Training oder Wettkampf mit Code "${code}" gefunden.`); return false; }
+            if (!data || !data.event) { alert(`Kein laufendes Spiel mit Code "${code}" gefunden (evtl. bereits beendet).`); return false; }
             hydrateCompetitionFromRows(data.event, data.games || []);
             return true;
         } catch (err) { alert('Fehler beim Laden: ' + (err.message || err)); return false; }
     }
 
-    async function joinRoomByCode(passedCode) { if (!(await loadRoomIntoMemory(passedCode))) return; isSpectatorLive = false; showOnlyView('comp-hub'); renderHub(); startCompListeners(); saveState(); }
+    async function joinRoomByCode(passedCode) {
+        if (!(await loadRoomIntoMemory(passedCode))) return;
+        const totalGames = comp.teams.reduce((s, t) => s + t.players.length, 0);
+        if (comp.eventType === 'training' && totalGames === 1) { openLiveView(true); return; }
+        isSpectatorLive = false; showOnlyView('comp-hub'); renderHub(); startCompListeners(); saveState();
+    }
+
     async function joinRoomLiveView(passedCode) { if (!(await loadRoomIntoMemory(passedCode))) return; openLiveView(true); }
 
     function hydrateCompetitionFromRows(ev, games) {
-        comp.eventId = ev.id; comp.roomCode = ev.room_code; comp.eventType = ev.event_type || 'competition';
-        comp.clubId = ev.club_id || null; comp.mode = ev.mode; comp.start = ev.start_lane || 1;
-        comp.location = ev.location || ''; comp.eventDate = ev.event_date || new Date().toISOString().slice(0, 10);
+        comp.eventId = ev.id; comp.roomCode = ev.room_code || ''; comp.status = ev.status || 'active';
+        comp.eventType = ev.event_type || 'competition'; comp.clubId = ev.club_id || null; comp.createdBy = ev.created_by || null;
+        comp.mode = ev.mode; comp.start = ev.start_lane || 1; comp.location = ev.location || '';
+        comp.league = ev.league || ''; comp.matchday = ev.matchday || ''; comp.matchNumber = ev.match_number || '';
+        comp.eventDate = ev.event_date || new Date().toISOString().slice(0, 10);
         comp.finishSeq = ev.finish_seq || 0; comp.comment = ev.comment || ''; comp.order = buildOrder(comp.mode, comp.start);
 
         const teamMap = new Map();
@@ -1282,10 +1274,26 @@
     }
 
     async function refreshCompetitionFromCloud(silent) {
-        if (!db || !comp.roomCode) return;
+        if (!db || !comp.roomCode || isCompReadOnly()) return;
         try {
             const { data, error } = await db.rpc('get_room_by_code', { p_code: comp.roomCode });
-            if (error || !data || !data.event) return;
+            if (error) return;
+            if (!data || !data.event) {
+                stopCompListeners(); clearSavedState();
+                if (currentView === 'live') {
+                    // Kegler/Zuschauer sieht weiterhin das Endergebnis auf der Bahnanzeige!
+                    const dot = document.getElementById('live-dot'), bar = document.getElementById('live-title-bar');
+                    if (dot) dot.classList.add('ended');
+                    if (bar) bar.innerText = '🏁 BEENDET – Endergebnis gespeichert';
+                    document.getElementById('btn-live-refresh').style.display = 'none';
+                    document.getElementById('btn-live-qr').style.display = 'none';
+                    return;
+                }
+                alert('ℹ️ Diese Veranstaltung wurde beendet und geschlossen.');
+                window.history.replaceState({}, '', window.location.pathname);
+                showOnlyView('setup-screen'); if (currentUser) loadClubData();
+                return;
+            }
             hydrateCompetitionFromRows(data.event, data.games || []);
             if (currentView === 'hub') renderHub();
             else if (currentView === 'report') openReportView();
@@ -1296,33 +1304,38 @@
 
     function startCompListeners() {
         stopCompListeners();
-        if (!db || !comp.eventId) return;
+        if (!db || !comp.eventId || isCompReadOnly()) return;
         if (currentUser) {
             realtimeChannel = db.channel('comp_' + comp.eventId)
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `event_id=eq.${comp.eventId}` }, () => { if (['hub', 'report', 'live'].includes(currentView)) refreshCompetitionFromCloud(true); })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${comp.eventId}` }, () => { if (['hub', 'report', 'live'].includes(currentView)) refreshCompetitionFromCloud(true); })
                 .subscribe();
         }
-        pollTimer = setInterval(() => { if (['hub', 'report', 'live'].includes(currentView)) refreshCompetitionFromCloud(true); }, 3000);
+        pollTimer = setInterval(() => { if (['hub', 'report', 'live'].includes(currentView) && !isCompReadOnly()) refreshCompetitionFromCloud(true); }, 3000);
     }
 
-    function stopCompListeners() {
-        if (realtimeChannel && db) { db.removeChannel(realtimeChannel); realtimeChannel = null; }
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    }
+    function stopCompListeners() { if (realtimeChannel && db) { db.removeChannel(realtimeChannel); realtimeChannel = null; } if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 
     function leaveCompetition() {
-        if (confirm('Zurück zur Startseite? (Über den Code kannst du jederzeit wieder beitreten.)')) {
-            stopCompListeners(); clearSavedState(); isSpectatorLive = false;
-            window.history.replaceState({}, '', window.location.pathname);
-            showOnlyView('setup-screen'); if (currentUser) loadClubData();
-        }
+        if (!isCompReadOnly() && !confirm('Zurück zur Startseite? (Über den Code kannst du jederzeit wieder beitreten.)')) return;
+        stopCompListeners(); clearSavedState(); isSpectatorLive = false;
+        window.history.replaceState({}, '', window.location.pathname);
+        showOnlyView('setup-screen'); if (currentUser) loadClubData();
     }
 
     function copyRoomCode() { if (comp.roomCode) navigator.clipboard?.writeText(comp.roomCode).then(() => alert(`Code ${comp.roomCode} kopiert!`)); }
     function copyRoomLink() { if (comp.roomCode) navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(comp.roomCode)}`).then(() => alert('Beitritts-Link kopiert!')); }
 
-    function openLiveView(spectatorMode) { isSpectatorLive = !!spectatorMode; document.getElementById('btn-live-back').innerText = isSpectatorLive ? '⬅ Startseite' : '⬅ Zurück zur Übersicht'; showOnlyView('live-view'); renderLiveView(); startCompListeners(); saveState(); }
+    function openLiveView(spectatorMode) {
+        isSpectatorLive = !!spectatorMode;
+        document.getElementById('btn-live-back').innerText = isSpectatorLive ? '⬅ Startseite' : '⬅ Zurück zur Übersicht';
+        document.getElementById('live-dot').classList.remove('ended');
+        document.getElementById('btn-live-refresh').style.display = 'inline-block';
+        document.getElementById('btn-live-qr').style.display = isCompReadOnly() ? 'none' : 'inline-block';
+        showOnlyView('live-view'); renderLiveView();
+        if (!isCompReadOnly()) startCompListeners();
+        saveState();
+    }
     function handleLiveBack() {
         if (isSpectatorLive) { stopCompListeners(); clearSavedState(); isSpectatorLive = false; window.history.replaceState({}, '', window.location.pathname); showOnlyView('setup-screen'); if (currentUser) loadClubData(); }
         else backToHub();
@@ -1335,15 +1348,13 @@
         comp.teams.forEach((t, tIdx) => {
             t.players.forEach(pl => {
                 const st = computePlayerStats(pl.throws || [], orderList);
-                let thrownCount = 0;
-                (pl.throws || []).forEach(v => { if (v !== "" && v !== null && v !== undefined) thrownCount++; });
-                let currentLaneName = orderList[0]?.n || '-';
-                st.rows.forEach(r => { if (r.act) currentLaneName = r.laneName; });
+                let thrownCount = 0; (pl.throws || []).forEach(v => { if (v !== "" && v !== null && v !== undefined) thrownCount++; });
+                let currentLaneName = orderList[0]?.n || '-'; st.rows.forEach(r => { if (r.act) currentLaneName = r.laneName; });
                 allPlayers.push({ ...pl, displayNames: formatPlayerNames(pl), note: formatPlayerNote(pl), teamName: t.name, teamIdx: tIdx, th: pl.completed ? pl.th : st.th, tp: pl.completed ? pl.tp : st.tp, rat: pl.completed ? pl.rat : st.rat, thrownCount, currentLaneName });
             });
         });
 
-        const locSuffix = comp.location ? ` · Spielort: ${comp.location}` : '';
+        const meta = formatCompMeta(comp);
         document.getElementById('live-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
         document.getElementById('live-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
         document.getElementById('live-updated-at').innerText = 'Aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
@@ -1354,7 +1365,7 @@
             singleBoard.style.display = 'block'; multiBoard.style.display = 'none';
             document.getElementById('live-title-bar').innerText = 'BAHN-ANZEIGE (LIVE)';
             document.getElementById('live-header-title').innerText = p.displayNames;
-            document.getElementById('live-subtitle').innerText = `${p.teamName}${locSuffix}`;
+            document.getElementById('live-subtitle').innerText = `${p.teamName}${meta ? ' · ' + meta : ''}`;
             const pmEl = document.getElementById('sb-pm');
             pmEl.innerText = (p.tp > 0 ? '+' : '') + p.tp;
             pmEl.style.color = p.tp > 0 ? '#1e8449' : (p.tp < 0 ? '#c0392b' : '#111');
@@ -1366,9 +1377,9 @@
         }
 
         singleBoard.style.display = 'none'; multiBoard.style.display = 'block';
-        document.getElementById('live-title-bar').innerText = comp.eventType === 'training' ? 'LIVE-TRAINING' : 'LIVE-WETTKAMPF';
+        document.getElementById('live-title-bar').innerText = 'LIVE-WETTKAMPF';
         document.getElementById('live-header-title').innerText = 'LIVE-ANZEIGETAFEL';
-        document.getElementById('live-subtitle').innerText = `${comp.teams.length} Mannschaft(en)${locSuffix}`;
+        document.getElementById('live-subtitle').innerText = `${comp.teams.length} Mannschaft(en)${meta ? ' · ' + meta : ''}`;
 
         const startedPlayers = allPlayers.filter(p => p.completed || p.lockedBy || p.thrownCount > 0);
         const byAsc = [...startedPlayers].sort((a, b) => a.th - b.th || ((b.completedOrder || 9999) - (a.completedOrder || 9999)) || b.startNumber - a.startNumber);
@@ -1405,12 +1416,24 @@
     }
 
     function renderHub() {
-        const banner = document.getElementById('hub-code-banner');
-        if (comp.eventId && comp.roomCode) { banner.style.display = 'flex'; document.getElementById('hub-room-code').innerText = comp.roomCode; }
+        const ro = isCompReadOnly();
+        const banner = document.getElementById('hub-code-banner'), roBanner = document.getElementById('hub-readonly-banner');
+        const finishBtn = document.getElementById('btn-finish-event');
+        const canFinish = !ro && (!db || !comp.eventId || (currentUser && (comp.createdBy === currentUser.id || activeClubRole === 'admin' || activeClubRole === 'moderator')));
+
+        roBanner.style.display = ro ? 'block' : 'none';
+        document.getElementById('btn-hub-refresh').style.display = ro ? 'none' : 'inline-block';
+        document.getElementById('btn-hub-live').style.display = ro ? 'none' : 'inline-block';
+        finishBtn.style.display = canFinish ? 'inline-block' : 'none';
+        document.getElementById('btn-hub-back').innerText = ro ? '⬅ Zurück ins Archiv' : '⬅ Startseite';
+
+        if (!ro && comp.eventId && comp.roomCode) { banner.style.display = 'flex'; document.getElementById('hub-room-code').innerText = comp.roomCode; }
         else banner.style.display = 'none';
-        document.getElementById('hub-title').innerText = comp.eventType === 'training' ? 'GRUPPEN-TRAINING' : 'WETTKAMPF-ÜBERSICHT';
+
+        document.getElementById('hub-title').innerText = 'WETTKAMPF-ÜBERSICHT';
         const totalPlayers = comp.teams.reduce((s, t) => s + t.players.length, 0), donePlayers = comp.teams.reduce((s, t) => s + t.players.filter(p => p.completed).length, 0);
-        document.getElementById('hub-info').innerText = `${comp.location ? comp.location + ' · ' : ''}${comp.teams.length} Mannschaft(en) · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
+        const meta = formatCompMeta(comp);
+        document.getElementById('hub-info').innerText = `${meta ? meta + ' · ' : ''}${comp.teams.length} Mannschaft(en) · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
         document.getElementById('hub-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
         document.getElementById('hub-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
 
@@ -1420,14 +1443,14 @@
             let rowsHtml = "";
             team.players.forEach((pl, pIdx) => {
                 const isStarter = pl.isStarter || pl.startNumber === team.starter;
-                const lockedOther = !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId, lockedMine = !pl.completed && pl.lockedBy === deviceId;
-                let statusHtml = '', btnLabel = '🎳 Spiel starten';
+                const lockedOther = !ro && !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId, lockedMine = !ro && !pl.completed && pl.lockedBy === deviceId;
+                let statusHtml = '', btnLabel = ro ? '👁️ Blatt ansehen' : '🎳 Spiel starten';
                 if (pl.completed) {
                     statusHtml = `<span class="status-badge ${pl.aborted ? 'status-abort' : 'status-done'}">${pl.aborted ? '🛑 Abbruch' : '✓ Fertig'}: ${pl.th} Hlz (${pl.tp > 0 ? '+' : ''}${pl.tp})</span>`;
-                    btnLabel = 'Bearbeiten';
+                    if (!ro) btnLabel = 'Bearbeiten';
                 } else if (lockedOther) { statusHtml = `<span class="status-badge status-lock">🔒 Wird auf anderem Gerät eingetragen</span>`; btnLabel = 'Trotzdem übernehmen'; }
                 else if (lockedMine) { statusHtml = `<span class="status-badge status-mine">📱 Auf diesem Gerät aktiv</span>`; btnLabel = 'Fortsetzen'; }
-                else statusHtml = `<span class="status-badge">${(comp.eventType !== 'training' && isStarter) ? 'Startkegler · ' : ''}Offen</span>`;
+                else statusHtml = `<span class="status-badge">${isStarter ? 'Startkegler · ' : ''}Offen</span>`;
 
                 const subBadge = pl.substitutions?.length ? ` <span class="status-badge status-sub">🔄 Wechsel</span>` : '';
                 rowsHtml += `
@@ -1444,11 +1467,11 @@
     }
 
     async function openCompPlayer(teamIdx, playerIdx, immediatePrint) {
-        const team = comp.teams[teamIdx], pl = team.players[playerIdx];
-        if (!immediatePrint && !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId) {
+        const team = comp.teams[teamIdx], pl = team.players[playerIdx], ro = isCompReadOnly();
+        if (!ro && !immediatePrint && !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId) {
             if (!confirm(`${pl.name} wird gerade auf einem anderen Gerät eingetragen. Wirklich auf dieses Gerät übernehmen?`)) return;
         }
-        if (db && pl.gameId && comp.roomCode && !immediatePrint) {
+        if (!ro && db && pl.gameId && comp.roomCode && !immediatePrint) {
             try {
                 const { data: lockedRow } = await db.rpc('lock_room_game', { p_code: comp.roomCode, p_game_id: pl.gameId, p_device_id: deviceId });
                 if (lockedRow) {
@@ -1464,43 +1487,50 @@
 
         activeCompRef = { teamIdx, playerIdx }; qrSession = null;
         document.getElementById('btn-main-back').innerText = "⬅ Zurück zur Übersicht";
-        document.getElementById('btn-finish-to-table').style.display = 'inline-block';
-        document.getElementById('btn-comp-sub').style.display = 'inline-block';
+        document.getElementById('btn-finish-to-table').style.display = ro ? 'none' : 'inline-block';
+        document.getElementById('btn-comp-sub').style.display = ro ? 'none' : 'inline-block';
         document.getElementById('btn-save-single-cloud').style.display = 'none';
         document.getElementById('btn-single-live').style.display = 'none';
+        document.getElementById('btn-finish-single-training').style.display = 'none';
         document.getElementById('final-comment-input').value = pl.comment || "";
-        openSingleSheet(formatPlayerNames(pl), team.name, comp.mode, comp.start, pl.throws, pl.warmup, pl);
-        saveState();
+        openSingleSheet(formatPlayerNames(pl), team.name, comp.mode, comp.start, pl.throws, pl.warmup, pl, ro);
+        if (!ro) saveState();
         if (immediatePrint) openFinishModal('single');
     }
 
     function updateSingleNoteBanner(plObj) {
         const banner = document.getElementById('single-note-banner'), statusTxt = document.getElementById('single-game-status-text');
+        if (!plObj && singleBuffer.finished) {
+            const txt = '🔒 Training beendet & gespeichert (Live-Nummer freigegeben).';
+            banner.style.display = 'block'; banner.innerText = txt; statusTxt.innerText = 'Abgeschlossen';
+            return;
+        }
         if (!plObj) { banner.style.display = 'none'; statusTxt.innerText = ''; return; }
         const note = formatPlayerNote(plObj);
         if (note) { banner.style.display = 'block'; banner.innerText = note; statusTxt.innerText = note; }
         else { banner.style.display = 'none'; banner.innerText = ''; statusTxt.innerText = ''; }
     }
 
-    function openSingleSheet(name, club, mode, startLane, existingThrows, existingWarmup, compPlayerObj) {
+    function openSingleSheet(name, club, mode, startLane, existingThrows, existingWarmup, compPlayerObj, readOnlyMode) {
         config.name = name; config.club = club; config.mode = mode; config.start = startLane;
         config.order = buildOrder(mode, startLane);
         showOnlyView('main-app');
         document.getElementById('display-name').innerText = name;
         document.getElementById('display-club').innerText = club;
         document.getElementById('display-mode').innerText = MODE_LABELS[mode] || mode;
-        document.getElementById('date').innerText = new Date().toLocaleDateString('de-DE');
+        document.getElementById('date').innerText = (compPlayerObj && comp.eventDate) ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
         document.getElementById('dreibahn-summary').style.display = (mode === "dreibahn") ? 'block' : 'none';
         updateSingleNoteBanner(compPlayerObj);
 
         const fq = document.getElementById('freq'); fq.innerHTML = "";
         for (let i = 0; i <= 9; i++) fq.innerHTML += `<div class="summary-item">${i}<br><b id="f${i}">0</b></div>`;
 
+        const roAttr = readOnlyMode ? 'readonly' : '';
         const tb = document.getElementById('tbody'); tb.innerHTML = "";
         let trW = document.createElement('tr'); trW.style.backgroundColor = "#f9f9f9";
         let hW = `<td class="col-bahn"><small>Einwerfen</small></td>`;
         for (let i = 0; i < 10; i++) {
-            if (i < 5) hW += `<td><input type="number" class="w-in warm-field" data-warm="${i}" value="${esc(existingWarmup ? (existingWarmup[i] || "") : "")}" oninput="goWarm(this)" inputmode="numeric"></td>`;
+            if (i < 5) hW += `<td><input type="number" class="w-in warm-field" data-warm="${i}" value="${esc(existingWarmup ? (existingWarmup[i] || "") : "")}" ${roAttr} oninput="goWarm(this)" inputmode="numeric"></td>`;
             else hW += `<td style="background:#eee"></td>`;
         }
         trW.innerHTML = hW + `<td colspan="3"><small style="color:#666;">ohne Wertung</small></td>`;
@@ -1515,7 +1545,7 @@
                 for (let i = 0; i < 10; i++) {
                     if (i < num) {
                         const val = existingThrows ? (existingThrows[idx] || "") : "";
-                        h += `<td id="c-${idx}"><input type="number" class="w-in main-val ${val === '0' ? 'ratte-input' : ''}" data-idx="${idx}" value="${esc(val)}" oninput="go(this)" inputmode="numeric"></td>`;
+                        h += `<td id="c-${idx}"><input type="number" class="w-in main-val ${val === '0' ? 'ratte-input' : ''}" data-idx="${idx}" value="${esc(val)}" ${roAttr} oninput="go(this)" inputmode="numeric"></td>`;
                         idx++;
                     } else h += `<td style="background:#eee"></td>`;
                 }
@@ -1527,6 +1557,7 @@
     }
 
     function syncActivePlayerBuffer() {
+        if (isCompReadOnly() || (!activeCompRef && singleBuffer.finished)) return;
         const warmup = Array.from(document.querySelectorAll('#tbody .warm-field')).map(i => i.value);
         const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
         if (activeCompRef) {
@@ -1542,11 +1573,11 @@
         }
     }
 
-    function scheduleCloudGameSync() { if (!db || !activeCompRef) return; if (syncTimer) clearTimeout(syncTimer); syncTimer = setTimeout(() => { pushActiveCompGameToCloud(false, false); }, 500); }
-    function scheduleSingleLiveSync() { if (!db || activeCompRef || !singleBuffer.liveCode) return; if (singleSyncTimer) clearTimeout(singleSyncTimer); singleSyncTimer = setTimeout(() => { saveSingleGameToCloud(true); }, 500); }
+    function scheduleCloudGameSync() { if (!db || !activeCompRef || isCompReadOnly()) return; if (syncTimer) clearTimeout(syncTimer); syncTimer = setTimeout(() => { pushActiveCompGameToCloud(false, false); }, 500); }
+    function scheduleSingleLiveSync() { if (!db || activeCompRef || !singleBuffer.liveCode || singleBuffer.finished) return; if (singleSyncTimer) clearTimeout(singleSyncTimer); singleSyncTimer = setTimeout(() => { saveSingleGameToCloud(true, false); }, 500); }
 
     async function pushActiveCompGameToCloud(unlock, markCompleted) {
-        if (!db || !activeCompRef) return;
+        if (!db || !activeCompRef || isCompReadOnly()) return;
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
         if (!pl || !pl.gameId || !comp.roomCode) return;
         try {
@@ -1560,88 +1591,93 @@
 
     async function handleMainBack() {
         if (activeCompRef) {
-            if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-            syncActivePlayerBuffer();
-            await pushActiveCompGameToCloud(true, false);
-            comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].lockedBy = null;
-            activeCompRef = null; showOnlyView('comp-hub'); renderHub(); saveState();
+            if (!isCompReadOnly()) {
+                if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+                syncActivePlayerBuffer();
+                await pushActiveCompGameToCloud(true, false);
+                comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].lockedBy = null;
+            }
+            activeCompRef = null; showOnlyView('comp-hub'); renderHub();
+            if (!isCompReadOnly()) saveState();
         } else {
-            if (confirm(qrSession ? 'Zurück zur Trainings-Auswahl für diesen Kegler?' : 'Neues Setup?')) { clearSavedState(); location.reload(); }
+            if (singleBuffer.finished || confirm(qrSession ? 'Zurück zur Trainings-Auswahl für diesen Kegler?' : 'Neues Setup?')) {
+                clearSavedState(); location.reload();
+            }
         }
     }
 
-    // --- AUSWECHSELN & ABBRUCH ---
+    // --- EINZELTRAINING BEENDEN & NUMMER FREIGEBEN ---
+    async function finishSingleTraining() {
+        if (activeCompRef || singleBuffer.finished) return;
+        syncActivePlayerBuffer();
+        const st = computePlayerStats(singleBuffer.throws, config.order);
+        const liveNotice = singleBuffer.liveCode ? `\n• Die Live-Nummer (${singleBuffer.liveCode}) wird wieder frei.` : '';
+        if (!confirm(`Training jetzt beenden?\n\n• Ergebnis: ${st.th} Holz (${st.tp > 0 ? '+' : ''}${st.tp})\n• Das Blatt wird fest gespeichert und gegen Änderungen gesperrt.${liveNotice}`)) return;
+
+        if (singleSyncTimer) { clearTimeout(singleSyncTimer); singleSyncTimer = null; }
+
+        if (db && (currentUser || qrSession)) {
+            const ok = await saveSingleGameToCloud(false, true);
+            if (!ok) return;
+        }
+
+        singleBuffer.finished = true;
+        singleBuffer.finalSaved = true;
+        singleBuffer.liveCode = null;
+        document.querySelectorAll('#tbody input.w-in').forEach(inp => { inp.readOnly = true; });
+        setupSingleActionButtons();
+        updateSingleNoteBanner(null);
+        saveState();
+        alert(`🔒 Training beendet & gespeichert (${st.th} Holz)! Die Nummer wurde wieder freigegeben.`);
+    }
+
+    // --- AUSWECHSELN & ABBRUCH (WETTKAMPF) ---
     function openSubModal() {
-        if (!activeCompRef) return;
+        if (!activeCompRef || isCompReadOnly()) return;
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-        const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
-        const filled = throws.filter(v => v !== "").length;
+        const filled = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value).filter(v => v !== "").length;
         const subs = Array.isArray(pl.substitutions) ? pl.substitutions : [];
         const currentThrower = subs.length ? subs[subs.length - 1].to_name : pl.name;
-
         document.getElementById('sub-modal-info').innerHTML = `Aktiver Kegler: <strong>${esc(currentThrower)}</strong><br>Bisher eingetragen: <strong>${filled} Würfe</strong> → Wechsel gilt ab <strong>Wurf ${filled + 1}</strong>.`;
         document.getElementById('sub-preset-wrap').style.display = clubPlayers.length ? 'block' : 'none';
-        document.getElementById('sub-player-preset').value = '';
-        document.getElementById('sub-player-name').value = '';
+        document.getElementById('sub-player-preset').value = ''; document.getElementById('sub-player-name').value = '';
         document.getElementById('sub-modal').style.display = 'flex';
     }
 
-    function applySubPreset() {
-        const pid = document.getElementById('sub-player-preset').value;
-        const found = clubPlayers.find(p => p.id === pid);
-        if (found) document.getElementById('sub-player-name').value = found.name;
-    }
+    function applySubPreset() { const found = clubPlayers.find(p => p.id === document.getElementById('sub-player-preset').value); if (found) document.getElementById('sub-player-name').value = found.name; }
 
     async function confirmSubstitution() {
-        if (!activeCompRef) return;
-        const toName = document.getElementById('sub-player-name').value.trim();
-        if (!toName) return alert('Bitte den Namen des Auswechselspielers eingeben.');
+        if (!activeCompRef || isCompReadOnly()) return;
+        const toName = document.getElementById('sub-player-name').value.trim(); if (!toName) return alert('Bitte den Namen des Auswechselspielers eingeben.');
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-        const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
-        const filled = throws.filter(v => v !== "").length;
+        const filled = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value).filter(v => v !== "").length;
         const subs = Array.isArray(pl.substitutions) ? pl.substitutions : [];
-        const fromName = subs.length ? subs[subs.length - 1].to_name : pl.name;
-
-        subs.push({ from_name: fromName, to_name: toName, after_throw: filled, to_player_id: document.getElementById('sub-player-preset').value || null });
+        subs.push({ from_name: subs.length ? subs[subs.length - 1].to_name : pl.name, to_name: toName, after_throw: filled, to_player_id: document.getElementById('sub-player-preset').value || null });
         pl.substitutions = subs;
         document.getElementById('display-name').innerText = formatPlayerNames(pl);
         updateSingleNoteBanner(pl);
         document.getElementById('sub-modal').style.display = 'none';
-        syncActivePlayerBuffer();
-        await pushActiveCompGameToCloud(false, false);
-        saveState();
+        syncActivePlayerBuffer(); await pushActiveCompGameToCloud(false, false); saveState();
     }
 
     function closeFinishChoiceAndSub() { document.getElementById('finish-choice-modal').style.display = 'none'; openSubModal(); }
 
     async function abortCompPlayerGame() {
-        if (!activeCompRef) return;
+        if (!activeCompRef || isCompReadOnly()) return;
         document.getElementById('finish-choice-modal').style.display = 'none';
         const inputs = Array.from(document.querySelectorAll('#tbody .main-val'));
         const thrownBeforeAbort = inputs.filter(i => i.value !== "").length;
-
-        // Fehlende Würfe mit 0 Holz werten (ergibt Minusholz)
-        inputs.forEach(inp => {
-            if (inp.value === "") {
-                inp.value = "0";
-                inp.classList.add('ratte-input');
-            }
-        });
+        inputs.forEach(inp => { if (inp.value === "") { inp.value = "0"; inp.classList.add('ratte-input'); } });
         calcSingle();
-
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-        pl.aborted = true;
-        pl.abortedAfterThrow = thrownBeforeAbort;
+        pl.aborted = true; pl.abortedAfterThrow = thrownBeforeAbort;
         await finalizeCompPlayerFinish();
     }
 
     async function finishCompPlayerGame() {
-        if (!activeCompRef) return;
-        const inputs = Array.from(document.querySelectorAll('#tbody .main-val'));
-        const emptyCount = inputs.filter(i => i.value === "").length;
-        const filledCount = inputs.length - emptyCount;
+        if (!activeCompRef || isCompReadOnly()) return;
+        const inputs = Array.from(document.querySelectorAll('#tbody .main-val')), emptyCount = inputs.filter(i => i.value === "").length, filledCount = inputs.length - emptyCount;
         const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-
         if (emptyCount > 0 && !pl.aborted) {
             document.getElementById('finish-choice-text').innerHTML = `Es sind bisher <strong>${filledCount} von ${inputs.length}</strong> Würfen eingetragen (<strong>${emptyCount} fehlende Würfe</strong>).<br><br>Ohne Auswechselspieler werden bei Abbruch alle fehlenden Würfe mit je <strong>0 Holz</strong> (Minusholz) gewertet.`;
             document.getElementById('finish-choice-modal').style.display = 'flex';
@@ -1654,35 +1690,40 @@
         if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
         const warmup = Array.from(document.querySelectorAll('#tbody .warm-field')).map(i => i.value);
         const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
-        const st = computePlayerStats(throws, config.order);
-        const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-
+        const st = computePlayerStats(throws, config.order), pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
         pl.warmup = warmup; pl.throws = throws; pl.th = st.th; pl.tp = st.tp; pl.rat = st.rat;
         pl.bohleHolz = st.dbTotals.bohle.h; pl.schereHolz = st.dbTotals.schere.h; pl.classicHolz = st.dbTotals.classic.h;
         if (!comp.roomCode && (!pl.completed || !pl.completedOrder)) { comp.finishSeq = (comp.finishSeq || 0) + 1; pl.completedOrder = comp.finishSeq; }
         pl.completed = true; pl.lockedBy = null;
         await pushActiveCompGameToCloud(true, true);
-        activeCompRef = null;
-        showOnlyView('comp-hub'); renderHub(); saveState();
+        activeCompRef = null; showOnlyView('comp-hub'); renderHub(); saveState();
     }
 
-    async function saveSingleGameToCloud(isDraft) {
+    async function saveSingleGameToCloud(isDraft, shouldFinish) {
         if (!db) { if (!isDraft) alert('Keine Cloud-Verbindung verfügbar.'); return false; }
+        if (singleBuffer.finished) return true;
         syncActivePlayerBuffer();
-        const st = computePlayerStats(singleBuffer.throws, config.order), shouldComplete = isDraft ? !!singleBuffer.finalSaved : true;
+        const st = computePlayerStats(singleBuffer.throws, config.order), shouldComplete = (shouldFinish || !isDraft || !!singleBuffer.finalSaved);
 
         if (qrSession && qrSession.token) {
             try {
                 const { data, error } = await db.rpc('save_training_by_token', {
                     p_token: qrSession.token,
-                    p_payload: { event_id: singleBuffer.eventId, game_id: singleBuffer.gameId, session_code: qrSession.sessionCode || '', mode: config.mode, location: config.location || '', start_lane: config.start || 1, comment: config.comment || '', warmup_json: singleBuffer.warmup, throws_json: singleBuffer.throws, total_holz: st.th, total_plus_minus: st.tp, ratten: st.rat, bohle_holz: st.dbTotals.bohle.h, schere_holz: st.dbTotals.schere.h, classic_holz: st.dbTotals.classic.h, completed: shouldComplete }
+                    p_payload: {
+                        event_id: singleBuffer.eventId, game_id: singleBuffer.gameId, session_code: qrSession.sessionCode || '',
+                        mode: config.mode, location: config.location || '', start_lane: config.start || 1, comment: config.comment || '',
+                        warmup_json: singleBuffer.warmup, throws_json: singleBuffer.throws,
+                        total_holz: st.th, total_plus_minus: st.tp, ratten: st.rat,
+                        bohle_holz: st.dbTotals.bohle.h, schere_holz: st.dbTotals.schere.h, classic_holz: st.dbTotals.classic.h,
+                        completed: shouldComplete, finish: !!shouldFinish
+                    }
                 });
                 if (error) throw error;
                 singleBuffer.eventId = data.event_id; singleBuffer.gameId = data.game_id;
-                qrSession.sessionCode = data.session_code; singleBuffer.liveCode = data.session_code;
+                qrSession.sessionCode = data.session_code || ''; singleBuffer.liveCode = data.session_code || null;
                 if (!isDraft) singleBuffer.finalSaved = true;
                 saveState();
-                if (!isDraft) alert(`✅ Training für ${config.name} (${st.th} Holz) per QR-Code gespeichert!`);
+                if (!isDraft && !shouldFinish) alert(`✅ Zwischenstand für ${config.name} (${st.th} Holz) gespeichert!`);
                 return true;
             } catch (err) { if (!isDraft) alert('Fehler beim Speichern: ' + (err.message || err)); return false; }
         }
@@ -1691,18 +1732,41 @@
         const today = new Date().toISOString().slice(0, 10), targetClubId = activeClubId || null;
         try {
             if (!singleBuffer.eventId) {
-                const { data: ev, error: evErr } = await db.from('events').insert({ room_code: 'L' + generateRoomCode(), event_type: config.eventType || 'training', club_id: targetClubId, created_by: currentUser.id, mode: config.mode, location: config.location || '', start_lane: config.start || 1, event_date: today, comment: config.comment || '' }).select().single();
-                if (evErr) throw evErr;
+                let ev = null, roomCode = generateRoomCode();
+                for (let attempt = 0; attempt < 5; attempt++) {
+                    const { data, error } = await db.from('events').insert({
+                        room_code: roomCode, status: 'active', event_type: config.eventType || 'training',
+                        club_id: targetClubId, created_by: currentUser.id, mode: config.mode,
+                        location: config.location || '', start_lane: config.start || 1, event_date: today, comment: config.comment || ''
+                    }).select().single();
+                    if (!error) { ev = data; break; }
+                    if (error.code === '23505') { roomCode = generateRoomCode(); continue; }
+                    throw error;
+                }
+                if (!ev) throw new Error('Kein freier Code gefunden.');
                 singleBuffer.eventId = ev.id; singleBuffer.liveCode = ev.room_code;
             }
             let pid = config.playerId || null;
             if (!pid && clubPlayers.length) { const match = clubPlayers.find(cp => cp.name.toLowerCase() === config.name.toLowerCase()); if (match) pid = match.id; }
-            const payload = { event_id: singleBuffer.eventId, club_id: targetClubId, created_by: currentUser.id, player_id: pid, player_name: config.name, team_name: config.club, start_number: 1, is_starter: true, warmup_json: singleBuffer.warmup, throws_json: singleBuffer.throws, total_holz: st.th, total_plus_minus: st.tp, ratten: st.rat, bohle_holz: st.dbTotals.bohle.h, schere_holz: st.dbTotals.schere.h, classic_holz: st.dbTotals.classic.h, completed: shouldComplete, completed_order: 1, comment: config.comment || '', updated_at: new Date().toISOString() };
+            const payload = {
+                event_id: singleBuffer.eventId, club_id: targetClubId, created_by: currentUser.id, player_id: pid,
+                player_name: config.name, team_name: config.club, start_number: 1, is_starter: true,
+                warmup_json: singleBuffer.warmup, throws_json: singleBuffer.throws,
+                total_holz: st.th, total_plus_minus: st.tp, ratten: st.rat,
+                bohle_holz: st.dbTotals.bohle.h, schere_holz: st.dbTotals.schere.h, classic_holz: st.dbTotals.classic.h,
+                completed: shouldComplete, completed_order: 1, comment: config.comment || '', updated_at: new Date().toISOString()
+            };
             if (!singleBuffer.gameId) { const { data: g, error: gErr } = await db.from('games').insert(payload).select().single(); if (gErr) throw gErr; singleBuffer.gameId = g.id; }
             else { const { error: gErr } = await db.from('games').update(payload).eq('id', singleBuffer.gameId); if (gErr) throw gErr; }
+
+            if (shouldFinish && singleBuffer.eventId) {
+                const { error: finErr } = await db.rpc('finish_room_event', { p_event_id: singleBuffer.eventId });
+                if (finErr) throw finErr;
+                singleBuffer.liveCode = null;
+            }
             if (!isDraft) singleBuffer.finalSaved = true;
             saveState();
-            if (!isDraft) alert(`✅ ${config.eventType === 'training' ? 'Training' : 'Einzelspiel'} (${st.th} Holz) gespeichert!`);
+            if (!isDraft && !shouldFinish) alert(`✅ Zwischenstand (${st.th} Holz) gespeichert!`);
             return true;
         } catch (err) { console.error(err); if (!isDraft) alert('Fehler beim Speichern: ' + (err.message || err)); return false; }
     }
@@ -1734,7 +1798,7 @@
     function closeAlert() { isAlertActive = false; document.getElementById('custom-alert').style.display = 'none'; document.querySelectorAll('input.w-in').forEach(inp => inp.disabled = false); if (alertOrigin === "warmup") { const f = document.querySelector('#tbody .main-val'); if (f) f.focus(); return; } const n = document.querySelector(`#tbody input[data-idx="${parseInt(alertOrigin, 10) + 1}"]`); if (n) n.focus(); }
 
     function goWarm(el) {
-        if (isAlertActive) return;
+        if (isAlertActive || el.readOnly) return;
         el.value = el.value.replace(/[^0-9]/g, '').slice(-1); syncActivePlayerBuffer(); saveState();
         if (el.value !== "") {
             const curW = parseInt(el.dataset.warm, 10);
@@ -1744,7 +1808,7 @@
     }
 
     function go(el) {
-        if (isAlertActive) return;
+        if (isAlertActive || el.readOnly) return;
         el.value = el.value.replace(/[^0-9]/g, '').slice(-1);
         el.classList.toggle('ratte-input', el.value === "0");
         if (el.value !== "") {
@@ -1780,6 +1844,11 @@
     }
 
     function openReportView() {
+        const ro = isCompReadOnly();
+        document.getElementById('report-readonly-banner').style.display = ro ? 'block' : 'none';
+        document.getElementById('btn-report-live').style.display = ro ? 'none' : 'inline-block';
+        document.getElementById('btn-report-refresh').style.display = ro ? 'none' : 'inline-block';
+
         const donePlayers = [], totalRegistered = comp.teams.reduce((s, t) => s + t.players.length, 0);
         comp.teams.forEach((team, tIdx) => {
             team.players.filter(p => p.completed).forEach(pl => {
@@ -1800,8 +1869,9 @@
             return { name: team.name, doneCount: entries.length, totalCount: team.players.length, points: teamPoints, th: teamH, tp: teamP, rat: teamRat, bestPlayerName: bestPlayer ? `${bestPlayer.displayNames} (${bestPlayer.th})` : "noch kein Spiel beendet" };
         }).sort((a, b) => b.points - a.points || b.th - a.th);
 
-        document.getElementById('report-main-title').innerText = comp.eventType === 'training' ? 'TRAININGSBERICHT' : 'OFFIZIELLER SPIELBERICHT';
-        document.getElementById('report-subtitle').innerText = `${comp.teams.length} Mannschaft(en)${comp.location ? ' · Spielort: ' + comp.location : ''}`;
+        const meta = formatCompMeta(comp);
+        document.getElementById('report-main-title').innerText = 'OFFIZIELLER SPIELBERICHT';
+        document.getElementById('report-subtitle').innerText = `${meta ? meta + ' · ' : ''}${comp.teams.length} Mannschaft(en)`;
         document.getElementById('report-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
         document.getElementById('report-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
         document.getElementById('report-done-count').innerText = `${donePlayers.length} / ${totalRegistered}`;
@@ -1811,13 +1881,20 @@
         document.getElementById('report-team-tbody').innerHTML = teamSummary.map((t, idx) => `<tr><td><strong>${idx + 1}.</strong></td><td><strong>${esc(t.name)}</strong></td><td>${t.doneCount} / ${t.totalCount}</td><td><strong>${t.points}</strong></td><td><strong>${t.th}</strong></td><td>${t.tp > 0 ? '+' : ''}${t.tp}</td><td>${t.rat}</td><td>${esc(t.bestPlayerName)}</td></tr>`).join('');
         document.getElementById('report-player-tbody').innerHTML = byDesc.map((p, idx) => `<tr><td>${idx + 1}.</td><td><strong>${esc(p.displayNames)}</strong>${bestOverall && p === bestOverall ? '<span class="badge-best">BESTE/R</span>' : ''}</td><td>${esc(p.teamName)}</td><td><small>${esc(p.note || 'Regulär')}</small></td><td><strong>${p.th}</strong></td><td>${p.tp > 0 ? '+' : ''}${p.tp}</td><td>${p.rat}</td><td><strong>${p.points}</strong></td></tr>`).join('');
 
-        showOnlyView('report-view'); saveState();
+        showOnlyView('report-view');
+        if (!ro) saveState();
     }
 
-    function backToHub() { showOnlyView('comp-hub'); renderHub(); saveState(); }
+    function backToHub() { showOnlyView('comp-hub'); renderHub(); if (!isCompReadOnly()) saveState(); }
 
     function openFinishModal(ctx) {
         pdfContext = ctx || 'single';
+        if (isCompReadOnly() || (!activeCompRef && singleBuffer.finished)) {
+            const c = (pdfContext === 'comp') ? (comp.comment || 'Keine Anmerkungen.') : (activeCompRef ? (comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment || 'Keine Anmerkungen.') : (config.comment || 'Keine Anmerkungen.'));
+            document.querySelectorAll('.final-comment-text').forEach(el => { el.innerText = c; });
+            window.print();
+            return;
+        }
         if (pdfContext === 'comp') { openReportView(); document.getElementById('final-comment-input').value = comp.comment || ""; }
         else if (activeCompRef) document.getElementById('final-comment-input').value = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment || "";
         else document.getElementById('final-comment-input').value = config.comment || "";
@@ -1826,20 +1903,22 @@
 
     async function generatePDF() {
         const comment = document.getElementById('final-comment-input').value || "Keine Anmerkungen.";
-        if (pdfContext === 'comp') { comp.comment = comment; if (db && comp.roomCode) try { await db.rpc('save_room_event_comment', { p_code: comp.roomCode, p_comment: comment }); } catch (e) {} }
-        else if (activeCompRef) { comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment = comment; await pushActiveCompGameToCloud(false, false); }
-        else config.comment = comment;
-        saveState();
+        if (!isCompReadOnly() && (activeCompRef || !singleBuffer.finished)) {
+            if (pdfContext === 'comp') { comp.comment = comment; if (db && comp.roomCode) try { await db.rpc('save_room_event_comment', { p_code: comp.roomCode, p_comment: comment }); } catch (e) {} }
+            else if (activeCompRef) { comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment = comment; await pushActiveCompGameToCloud(false, false); }
+            else config.comment = comment;
+            saveState();
+        }
         document.querySelectorAll('.final-comment-text').forEach(el => { el.innerText = comment; });
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = (comp.eventDate || new Date().toISOString().slice(0, 10));
         document.title = (pdfContext === 'comp')
-            ? `${dateStr}_SKVB_Spielbericht_${comp.mode.replace('-', '_')}${comp.location ? '_' + comp.location.replace(/\s+/g, '_') : ''}`
+            ? `${dateStr}_SKVB_Spielbericht_${comp.mode.replace('-', '_')}${comp.matchNumber ? '_' + comp.matchNumber : ''}${comp.location ? '_' + comp.location.replace(/\s+/g, '_') : ''}`
             : `${dateStr}_${config.name}_${config.club}_${config.mode.replace('-', '_')}Wurf`;
         document.getElementById('modal-overlay').style.display = 'none';
         window.print();
     }
 
-    // --- VEREIN, MODERATIONSRECHTE & STATISTIK ---
+    // --- VEREIN, ARCHIV, MODERATIONSRECHTE & STATISTIK ---
     function updateStatsAccessUI() {
         const needAuth = document.getElementById('stats-need-auth'), authedWrap = document.getElementById('stats-authed-wrap'), clubAdminCard = document.getElementById('club-admin-card'), modControls = document.getElementById('mod-only-controls'), writerHint = document.getElementById('writer-only-hint');
         if (!currentUser) { needAuth.style.display = 'block'; authedWrap.style.display = 'none'; return; }
@@ -1933,10 +2012,26 @@
         if (!db || !currentUser) return;
         await loadClubData();
         try {
-            let query = db.from('games').select('*, events(event_type, mode, location, event_date, room_code)').eq('completed', true).order('updated_at', { ascending: false }).limit(500);
-            query = activeClubId ? query.eq('club_id', activeClubId) : query.is('club_id', null).eq('created_by', currentUser.id);
-            const { data, error } = await query; if (error) throw error;
-            allStatsGames = (data || []).filter(g => g.events);
+            let gQuery = db.from('games').select('*, events(event_type, mode, location, event_date, room_code, status)').eq('completed', true).order('updated_at', { ascending: false }).limit(500);
+            gQuery = activeClubId ? gQuery.eq('club_id', activeClubId) : gQuery.is('club_id', null).eq('created_by', currentUser.id);
+
+            let aQuery = db.from('events').select('*, games(team_name, total_holz, completed)').eq('status', 'finished').eq('event_type', 'competition').order('event_date', { ascending: false }).order('finished_at', { ascending: false }).limit(200);
+            aQuery = activeClubId ? aQuery.eq('club_id', activeClubId) : aQuery.is('club_id', null).eq('created_by', currentUser.id);
+
+            const [gRes, aRes] = await Promise.all([gQuery, aQuery]);
+            if (gRes.error) throw gRes.error;
+            allStatsGames = (gRes.data || []).filter(g => g.events);
+            archivedComps = aRes.data || [];
+
+            const archLeague = document.getElementById('arch-filter-league'), prevL = archLeague.value;
+            const leagues = Array.from(new Set(archivedComps.map(e => (e.league || '').trim()).filter(Boolean))).sort();
+            archLeague.innerHTML = '<option value="">Alle Ligen</option>'; leagues.forEach(l => { archLeague.innerHTML += `<option value="${esc(l)}">${esc(l)}</option>`; });
+            archLeague.value = prevL;
+
+            const archLoc = document.getElementById('arch-filter-location'), prevAL = archLoc.value;
+            const aLocs = Array.from(new Set(archivedComps.map(e => (e.location || '').trim()).filter(Boolean))).sort();
+            archLoc.innerHTML = '<option value="">Alle Spielorte</option>'; aLocs.forEach(l => { archLoc.innerHTML += `<option value="${esc(l)}">${esc(l)}</option>`; });
+            archLoc.value = prevAL;
 
             const locSel = document.getElementById('stat-filter-location'), prevLoc = locSel.value;
             const locs = Array.from(new Set(allStatsGames.map(g => (g.events.location || '').trim()).filter(Boolean))).sort();
@@ -1950,14 +2045,48 @@
             clubPlayers.forEach(p => { pSel.innerHTML += `<option value="id:${p.id}">${esc(p.name)}</option>`; });
             extraNames.forEach(n => { pSel.innerHTML += `<option value="name:${esc(n)}">${esc(n)} (Gast/Frei)</option>`; });
             pSel.value = prevP;
+
+            renderArchivedCompetitions();
             renderStatistics();
         } catch (err) { console.error(err); }
+    }
+
+    function renderArchivedCompetitions() {
+        const lFilter = document.getElementById('arch-filter-league').value, locFilter = document.getElementById('arch-filter-location').value, search = (document.getElementById('arch-filter-search').value || '').trim().toLowerCase();
+        const filtered = archivedComps.filter(ev => {
+            if (lFilter && (ev.league || '').trim() !== lFilter) return false;
+            if (locFilter && (ev.location || '').trim() !== locFilter) return false;
+            if (search) {
+                const dStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '';
+                if (!`${ev.league || ''} ${ev.matchday || ''} ${ev.match_number || ''} ${ev.location || ''} ${dStr}`.toLowerCase().includes(search)) return false;
+            }
+            return true;
+        });
+
+        const tbody = document.getElementById('archive-comp-tbody');
+        if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="7">Noch keine abgeschlossenen Wettkämpfe im Archiv</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(ev => {
+            const dStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '', dayAndDate = [ev.matchday, dStr].filter(Boolean).join(' · ') || '-';
+            const tMap = new Map();
+            (ev.games || []).filter(g => g.completed).forEach(g => { tMap.set(g.team_name, (tMap.get(g.team_name) || 0) + (g.total_holz || 0)); });
+            const summaryTxt = Array.from(tMap.entries()).sort((a, b) => b[1] - a[1]).map(([n, h]) => `${n}: ${h}`).join(' | ') || 'Keine Spiele';
+            return `<tr><td><strong>${esc(ev.league || '-')}</strong></td><td>${esc(dayAndDate)}</td><td>${esc(ev.location || '-')}</td><td>${esc(ev.match_number || '-')}</td><td>${esc(ev.mode)}</td><td><small>${esc(summaryTxt)}</small></td><td><button type="button" class="btn-nav btn-sm btn-dark" onclick="openArchivedCompetition('${ev.id}')">📄 Spielbericht</button></td></tr>`;
+        }).join('');
+    }
+
+    async function openArchivedCompetition(eventId) {
+        if (!db) return;
+        try {
+            const [evRes, gRes] = await Promise.all([ db.from('events').select('*').eq('id', eventId).single(), db.from('games').select('*').eq('event_id', eventId).order('start_number') ]);
+            if (evRes.error || !evRes.data) return alert('Wettkampf konnte nicht geladen werden.');
+            hydrateCompetitionFromRows(evRes.data, gRes.data || []); comp.status = 'finished'; openReportView();
+        } catch (err) { alert('Fehler beim Öffnen des Archivs: ' + (err.message || err)); }
     }
 
     async function deleteHistoryGame(id) {
         if (!confirm('Dieses gespeicherte Ergebnis wirklich löschen?')) return;
         const { error } = await db.from('games').delete().eq('id', id);
-        if (error) return alert('Keine Berechtigung zum Löschen (nur Moderatoren).');
+        if (error) return alert('Nicht möglich (abgeschlossene Spiele/Wettkämpfe sind gesperrt oder fehlende Moderationsrechte).');
         await loadStatisticsFromCloud();
     }
 
@@ -2005,7 +2134,8 @@
         document.getElementById('stats-history-tbody').innerHTML = !filtered.length ? '<tr><td colspan="10">Noch keine abgeschlossenen Spiele gespeichert</td></tr>'
             : filtered.slice(0, 100).map(g => {
                 const d = g.events.event_date ? new Date(g.events.event_date).toLocaleDateString('de-DE') : '', typLabel = g.events.event_type === 'training' ? 'Training' : (g.events.event_type === 'competition' ? 'Wettkampf' : 'Einzel'), pm = g.total_plus_minus || 0;
-                return `<tr><td>${d}</td><td>${typLabel}</td><td><strong>${esc(g.player_name)}</strong></td><td>${esc(g.team_name)}</td><td>${esc(g.events.location || '-')}</td><td>${esc(g.events.mode)}</td><td><strong>${g.total_holz}</strong></td><td>${pm > 0 ? '+' : ''}${pm}</td><td>${g.ratten}</td><td>${canDelete ? `<button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteHistoryGame('${g.id}')">×</button>` : '-'}</td></tr>`;
+                const isLocked = g.events.status === 'finished';
+                return `<tr><td>${d}</td><td>${typLabel}</td><td><strong>${esc(g.player_name)}</strong></td><td>${esc(g.team_name)}</td><td>${esc(g.events.location || '-')}</td><td>${esc(g.events.mode)}</td><td><strong>${g.total_holz}</strong></td><td>${pm > 0 ? '+' : ''}${pm}</td><td>${g.ratten}</td><td>${(canDelete && !isLocked) ? `<button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteHistoryGame('${g.id}')">×</button>` : '🔒'}</td></tr>`;
             }).join('');
     }
 </script>
