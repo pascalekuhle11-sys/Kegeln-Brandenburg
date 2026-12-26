@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="page-title">Kegelkladde_SKVB</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
-        :root { --ratte: #e74c3c; --dark: #2c3e50; --ok: #1e8449; }
+        :root { --ratte: #e74c3c; --dark: #2c3e50; --ok: #1e8449; --blue: #1f618d; }
         body { font-family: sans-serif; margin: 10px; background: #fff; color: #000; }
 
         #custom-alert {
@@ -23,42 +25,69 @@
         .blink-text { animation: soft-blink 0.8s infinite; color: var(--ratte); font-size: 1.4rem; line-height: 1.4; }
         @keyframes soft-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-        #setup-screen { max-width: 680px; margin: 20px auto; padding: 16px; text-align: center; position: relative; z-index: 10; }
-        .brand-logo { width: 130px; height: 130px; object-fit: contain; margin: 0 auto 8px; display: block; }
-        .setup-title { font-size: 2.1rem; font-weight: 800; letter-spacing: 0.04em; margin: 2px 0; }
-        .setup-subtitle { font-size: 0.88rem; font-weight: 700; letter-spacing: 0.05em; color: #333; margin-bottom: 16px; line-height: 1.35; }
+        #setup-screen { max-width: 760px; margin: 16px auto; padding: 12px; text-align: center; position: relative; z-index: 10; }
+        .brand-logo { width: 120px; height: 120px; object-fit: contain; margin: 0 auto 6px; display: block; }
+        .setup-title { font-size: 2rem; font-weight: 800; letter-spacing: 0.04em; margin: 2px 0; }
+        .setup-subtitle { font-size: 0.86rem; font-weight: 700; letter-spacing: 0.05em; color: #333; margin-bottom: 10px; line-height: 1.35; }
+        .cloud-pill {
+            display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 4px 10px;
+            border-radius: 999px; background: #eee; border: 1px solid #bbb; margin-bottom: 14px;
+        }
+        .cloud-ok { background: #d4efdf; color: #145a32; border-color: #1e8449; }
+        .cloud-off { background: #fdebd0; color: #7e5109; border-color: #d68910; }
 
-        .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
         .tab-btn {
-            padding: 14px; border: 2px solid #111; border-radius: 10px; background: #f3f3f3;
-            font-weight: 800; font-size: 1rem; cursor: pointer; touch-action: manipulation;
+            padding: 12px 8px; border: 2px solid #111; border-radius: 10px; background: #f3f3f3;
+            font-weight: 800; font-size: 0.95rem; cursor: pointer; touch-action: manipulation;
         }
         .tab-btn.active { background: #111; color: #fff; }
 
         .setup-card {
-            border: 2.5px solid #111; border-radius: 16px; padding: 20px;
-            background: #fff; text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+            border: 2.5px solid #111; border-radius: 16px; padding: 18px;
+            background: #fff; text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,0.05); margin-bottom: 14px;
         }
         .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .form-group { margin-bottom: 16px; }
-        .form-group label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 1rem; }
+        .form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.95rem; }
         .form-group input, .form-group select {
-            width: 100%; padding: 12px; border: 1.5px solid #666; font-size: 1rem;
+            width: 100%; padding: 11px; border: 1.5px solid #666; font-size: 1rem;
             border-radius: 10px; box-sizing: border-box; background: #fff;
         }
         .btn-start {
-            width: 100%; padding: 17px; background: #111; color: #fff; font-weight: 700;
-            border: none; border-radius: 12px; cursor: pointer; font-size: 1.15rem; margin-top: 10px;
+            width: 100%; padding: 16px; background: #111; color: #fff; font-weight: 700;
+            border: none; border-radius: 12px; cursor: pointer; font-size: 1.1rem; margin-top: 8px;
         }
-        .setup-footer { margin-top: 18px; font-size: 0.85rem; color: #555; line-height: 1.45; }
+        .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+        .setup-footer { margin-top: 16px; font-size: 0.85rem; color: #555; line-height: 1.45; }
+
+        .join-box {
+            border: 2.5px solid var(--blue); border-radius: 14px; padding: 14px; background: #f4f8fb; margin-bottom: 16px;
+        }
+        .join-row { display: flex; gap: 8px; align-items: stretch; }
+        .join-row input {
+            flex: 1; padding: 12px; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.16em;
+            text-align: center; border: 2px solid var(--blue); border-radius: 10px;
+        }
+        .join-row button {
+            padding: 12px 18px; background: var(--blue); color: #fff; border: none; border-radius: 10px;
+            font-weight: 800; font-size: 1rem; cursor: pointer;
+        }
+        .recent-events-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .recent-event-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+            background: #fff; border: 1px solid #c5d6e6; border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+        }
 
         .team-box {
             border: 1.5px solid #333; border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #fafafa;
         }
-        .team-header { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .team-header { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
         .player-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        @media (max-width: 600px) {
-            .form-row-2, .team-header, .player-grid { grid-template-columns: 1fr; }
+        @media (max-width: 640px) {
+            .mode-tabs { grid-template-columns: 1fr; }
+            .form-row-2, .form-row-3, .team-header, .player-grid { grid-template-columns: 1fr; }
         }
 
         #main-app, #comp-hub, #report-view { display: none; }
@@ -66,9 +95,16 @@
         .btn-nav { padding: 11px 14px; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-weight: bold; background: #eee; }
         .btn-dark { background: #111; color: #fff; }
         .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-        header { border-bottom: 2px solid #000; padding: 10px 5px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+        .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+        header { border-bottom: 2px solid #000; padding: 10px 5px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
         .header-brand { display: flex; align-items: center; gap: 10px; }
         .header-logo { width: 42px; height: 42px; object-fit: contain; }
+
+        .code-banner {
+            border: 2.5px solid var(--blue); background: #eef5fb; border-radius: 12px; padding: 12px 14px;
+            margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .code-digits { font-size: 1.7rem; font-weight: 900; letter-spacing: 0.14em; color: var(--blue); }
 
         .hub-team-card { border: 2px solid #111; border-radius: 12px; padding: 12px; margin-bottom: 14px; background: #fcfcfc; }
         .hub-team-title { font-weight: 800; font-size: 1.1rem; margin-bottom: 10px; display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
@@ -78,6 +114,8 @@
         }
         .status-badge { font-size: 0.8rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #eee; color: #444; }
         .status-done { background: #d4efdf; color: #145a32; }
+        .status-lock { background: #fdebd0; color: #7e5109; }
+        .status-mine { background: #d6eaf8; color: #1b4f72; }
 
         .scroll-area { width: 100%; overflow-x: auto; border: 1px solid #000; }
         table { width: 100%; border-collapse: collapse; min-width: 600px; }
@@ -103,10 +141,20 @@
         .report-section h3 { margin: 0 0 8px; border-bottom: 2px solid #111; padding-bottom: 4px; }
         .badge-best { background: #111; color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 0.78rem; margin-left: 6px; }
 
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+        .kpi-box { border: 1.5px solid #333; border-radius: 10px; padding: 10px; text-align: center; background: #fafafa; }
+        .kpi-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+        .chart-wrap { position: relative; height: 260px; margin: 14px 0; border: 1px solid #ddd; border-radius: 10px; padding: 8px; background: #fff; }
+        .roster-item {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+            padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 6px; background: #fafafa;
+        }
+        @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
         .print-comment-area { display: none; margin-top: 20px; padding: 15px; border: 1px solid #000; font-style: italic; }
 
         @media print {
-            .no-print, #setup-screen, #comp-hub, #custom-alert, #modal-overlay { display: none !important; }
+            .no-print, #setup-screen, #comp-hub, #custom-alert, #modal-overlay, .code-banner { display: none !important; }
             .scroll-area { overflow: visible; border: none; }
             .print-comment-area { display: block; }
         }
@@ -126,21 +174,44 @@
     <img src="SKVB_logo_neu.png" alt="SKVB Brandenburg Logo" class="brand-logo">
     <div class="setup-title">SKVB</div>
     <div class="setup-subtitle">SPORTKEGLER- UND BOWLINGVERBAND E. V.<br>KEGELKLADDE</div>
+    <div id="cloud-status-pill" class="cloud-pill">⏳ Verbinde mit Cloud...</div>
 
     <div class="mode-tabs" role="tablist">
         <button type="button" id="tab-single" class="tab-btn active" onclick="switchSetupTab('single')">🎳 Einzel / Training</button>
-        <button type="button" id="tab-comp" class="tab-btn" onclick="switchSetupTab('comp')">🏆 Wettkampfmodus</button>
+        <button type="button" id="tab-comp" class="tab-btn" onclick="switchSetupTab('comp')">🏆 Wettkampf</button>
+        <button type="button" id="tab-stats" class="tab-btn" onclick="switchSetupTab('stats')">📊 Verein & Statistik</button>
     </div>
 
-    <!-- EINZEL-SETUP -->
+    <!-- EINZEL / TRAINING SETUP -->
     <div id="panel-single" class="setup-card">
         <div class="form-group">
-            <label for="player-name">Kegler:</label>
-            <input type="text" id="player-name" placeholder="Name eingeben...">
+            <label for="single-player-preset">Gespeicherten Kegler wählen (optional):</label>
+            <select id="single-player-preset" onchange="applySinglePreset()">
+                <option value="">-- Freie Eingabe / Gast --</option>
+            </select>
         </div>
-        <div class="form-group">
-            <label for="club-name">Verein:</label>
-            <input type="text" id="club-name" placeholder="Verein eingeben..." value="SV Rogäsen">
+        <div class="form-row-2">
+            <div class="form-group">
+                <label for="player-name">Kegler:</label>
+                <input type="text" id="player-name" placeholder="Name eingeben...">
+            </div>
+            <div class="form-group">
+                <label for="club-name">Verein:</label>
+                <input type="text" id="club-name" placeholder="Verein eingeben..." value="SV Rogäsen">
+            </div>
+        </div>
+        <div class="form-row-2">
+            <div class="form-group">
+                <label for="single-event-type">Anlass:</label>
+                <select id="single-event-type">
+                    <option value="training" selected>Training</option>
+                    <option value="single">Einzelwettkampf / Test</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="single-location">Spielort:</label>
+                <input type="text" id="single-location" placeholder="z. B. Kegelbahn Rogäsen" value="Kegelbahn Rogäsen">
+            </div>
         </div>
         <div class="form-row-2">
             <div class="form-group">
@@ -165,8 +236,24 @@
         <button type="button" class="btn-start" onclick="startApp()">🎳 SPIEL STARTEN</button>
     </div>
 
-    <!-- WETTKAMPF-SETUP -->
+    <!-- WETTKAMPF SETUP -->
     <div id="panel-comp" class="setup-card" style="display:none;">
+        <div class="join-box">
+            <label for="join-code-input" style="display:block; font-weight:800; margin-bottom:6px; color:#1b4f72;">
+                📱 Laufendem Wettkampf auf anderem Gerät beitreten:
+            </label>
+            <div class="join-row">
+                <input type="text" id="join-code-input" maxlength="6" placeholder="6-stelliger Code" inputmode="numeric">
+                <button type="button" onclick="joinCompetitionByCode()">Beitreten</button>
+            </div>
+            <div id="recent-comps-box" class="recent-events-list"></div>
+        </div>
+
+        <h3 style="margin: 0 0 12px;">Neuen Wettkampf anlegen</h3>
+        <div class="form-group">
+            <label for="comp-location">Spielort:</label>
+            <input type="text" id="comp-location" placeholder="z. B. Kegelbahn Rogäsen">
+        </div>
         <div class="form-row-2">
             <div class="form-group">
                 <label for="comp-mode">Spielmodus:</label>
@@ -199,20 +286,149 @@
 
         <div id="comp-teams-container"></div>
 
-        <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN</button>
+        <button type="button" class="btn-start" onclick="startCompetition()">🏆 WETTKAMPF ANLEGEN & CODE ERZEUGEN</button>
+    </div>
+
+    <!-- VEREIN & STATISTIK -->
+    <div id="panel-stats" style="display:none; text-align:left;">
+        <div class="setup-card">
+            <h3 style="margin-top:0;">📈 Auswertungen & Entwicklung</h3>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label for="stat-filter-player">Kegler:</label>
+                    <select id="stat-filter-player" onchange="renderStatistics()">
+                        <option value="">Alle Kegler</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="stat-filter-type">Art:</label>
+                    <select id="stat-filter-type" onchange="renderStatistics()">
+                        <option value="">Alle (Training + Wettkampf)</option>
+                        <option value="competition">Nur Wettkampf</option>
+                        <option value="training">Nur Training</option>
+                        <option value="single">Nur Einzeltest</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="stat-filter-mode">Modus:</label>
+                    <select id="stat-filter-mode" onchange="renderStatistics()">
+                        <option value="">Alle Modi</option>
+                        <option value="dreibahn">Dreibahn</option>
+                        <option value="100">100 Wurf</option>
+                        <option value="120-2">120 Wurf (2 Bahnen)</option>
+                        <option value="120-4">120 Wurf (4 Bahnen)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="stat-filter-location">Spielort:</label>
+                <select id="stat-filter-location" onchange="renderStatistics()">
+                    <option value="">Alle Spielorte</option>
+                </select>
+            </div>
+
+            <div class="kpi-grid" id="stats-kpi-grid"></div>
+            <div id="stats-db-avg" style="display:none; font-size:0.9rem; font-weight:700; margin-bottom:10px; padding:8px; border:1px solid #bbb; border-radius:8px; background:#f8f9fa;"></div>
+
+            <div class="chart-wrap">
+                <canvas id="stats-chart"></canvas>
+            </div>
+
+            <h4 style="margin:14px 0 6px;">Vergleich nach Spielort (Kegelbahn)</h4>
+            <div class="scroll-area">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Spielort</th>
+                            <th>Spiele</th>
+                            <th>Ø Holz</th>
+                            <th>Bestwert</th>
+                            <th>Ø Ratten</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-location-tbody"></tbody>
+                </table>
+            </div>
+
+            <h4 style="margin:16px 0 6px;">Gespeicherte Spiele & Trainings</h4>
+            <div class="scroll-area">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Datum</th>
+                            <th>Art</th>
+                            <th>Kegler</th>
+                            <th>Team / Verein</th>
+                            <th>Spielort</th>
+                            <th>Modus</th>
+                            <th>Holz</th>
+                            <th>+/-</th>
+                            <th>Ratten</th>
+                            <th>Aktion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-history-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="setup-card">
+            <h3 style="margin-top:0;">👥 Mannschafts- & Spielerverwaltung</h3>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="new-team-name">Neue Mannschaft:</label>
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="new-team-name" placeholder="z. B. SV Rogäsen I">
+                        <button type="button" class="btn-nav btn-dark" onclick="createCloudTeam()">+ Anlegen</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="new-team-club">Verein:</label>
+                    <input type="text" id="new-team-club" value="SV Rogäsen">
+                </div>
+            </div>
+
+            <div class="form-row-2" style="border-top:1px solid #ddd; padding-top:12px;">
+                <div class="form-group">
+                    <label for="new-player-name">Neuen Kegler hinzufügen:</label>
+                    <input type="text" id="new-player-name" placeholder="Vor- und Nachname">
+                </div>
+                <div class="form-group">
+                    <label for="new-player-team">Mannschaft zuordnen:</label>
+                    <div style="display:flex; gap:6px;">
+                        <select id="new-player-team"></select>
+                        <button type="button" class="btn-nav btn-ok" onclick="createCloudPlayer()">+ Speichern</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="roster-list" style="margin-top:10px;"></div>
+        </div>
     </div>
 
     <div class="setup-footer">
         SV Rogäsen e. V. • SKVB Brandenburg<br>
-        Version 16.6
+        Version 17.0 (Cloud & Statistik)
     </div>
 </div>
 
 <!-- WETTKAMPF-ÜBERSICHT (HUB) -->
 <div id="comp-hub">
     <div class="no-print">
-        <button type="button" class="btn-nav" onclick="if(confirm('Wettkampf wirklich abbrechen?')) location.reload()">⬅ Neues Setup</button>
+        <button type="button" class="btn-nav" onclick="leaveCompetition()">⬅ Startseite</button>
+        <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
         <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openReportView()">📊 Gesamttabelle & Spielbericht</button>
+    </div>
+
+    <div id="hub-code-banner" class="code-banner">
+        <div>
+            <div style="font-size:0.82rem; font-weight:700; color:#444;">WETTKAMPF-CODE (für weitere Handys/Tablets):</div>
+            <div class="code-digits" id="hub-room-code">------</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-nav btn-sm" onclick="copyRoomCode()">📋 Code kopieren</button>
+            <button type="button" class="btn-nav btn-sm btn-blue" onclick="copyRoomLink()">🔗 Link kopieren</button>
+        </div>
     </div>
 
     <header>
@@ -237,6 +453,7 @@
     <div class="no-print">
         <button type="button" class="btn-nav" id="btn-main-back" onclick="handleMainBack()">⬅ NEU</button>
         <button type="button" class="btn-nav btn-ok" id="btn-finish-to-table" style="display:none;" onclick="finishCompPlayerGame()">✅ Spiel beenden & in Tabelle eintragen</button>
+        <button type="button" class="btn-nav btn-ok" id="btn-save-single-cloud" style="display:none;" onclick="saveSingleGameToCloud()">💾 In Datenbank speichern</button>
         <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openFinishModal('single')">🏁 Einzelbericht PDF</button>
     </div>
 
@@ -294,6 +511,7 @@
 <div id="report-view">
     <div class="no-print">
         <button type="button" class="btn-nav" onclick="backToHub()">⬅ Zurück zur Übersicht</button>
+        <button type="button" class="btn-nav" onclick="refreshCompetitionFromCloud()">🔄 Aktualisieren</button>
         <button type="button" class="btn-nav btn-dark" style="flex-grow:1;" onclick="openFinishModal('comp')">🏁 Gesamtbericht PDF</button>
     </div>
 
@@ -326,6 +544,7 @@
                         <th>Platz</th>
                         <th>Mannschaft</th>
                         <th>Fertige Spieler</th>
+                        <th>Punkte</th>
                         <th>Gesamtholz</th>
                         <th>+/-</th>
                         <th>Ratten</th>
@@ -374,41 +593,298 @@
 </div>
 
 <script>
-    let config = { name: "", club: "", mode: "", start: 1, order: [] };
+    const SUPABASE_URL = 'https://nnwznqqubruqodcnxrso.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_XhVh3LZrCBdYIwPxWcBPHg_FfuG5n6g';
+    const db = (window.supabase && typeof window.supabase.createClient === 'function')
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
+    const STATE_KEY = 'skvb_kladde_state_v2';
+    const DEVICE_KEY = 'skvb_device_id';
+    const MODE_LABELS = {
+        "dreibahn": "Dreibahn (Bohle / Schere / Classic)",
+        "100": "100 Wurf (2 Bahnen)",
+        "120-2": "120 Wurf (2 Bahnen)",
+        "120-4": "120 Wurf (4 Bahnen)"
+    };
+
+    function getDeviceId() {
+        try {
+            let id = localStorage.getItem(DEVICE_KEY);
+            if (!id) {
+                id = 'dev_' + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem(DEVICE_KEY, id);
+            }
+            return id;
+        } catch (e) {
+            return 'dev_' + Math.random().toString(36).slice(2, 10);
+        }
+    }
+    const deviceId = getDeviceId();
+
+    let initialized = false;
+    let currentView = "setup";
+    let config = { name: "", club: "", mode: "", start: 1, location: "", eventType: "training", playerId: null, order: [], comment: "" };
+    let singleBuffer = { warmup: ["", "", "", "", ""], throws: [], eventId: null, gameId: null };
     let isAlertActive = false;
     let alertOrigin = "";
     let pdfContext = "single";
-
-    let activeCompRef = null; // { teamIdx, playerIdx } | null
+    let activeCompRef = null;
 
     let comp = {
+        eventId: null,
+        roomCode: "",
         mode: "dreibahn",
         start: 1,
+        location: "",
+        eventDate: new Date().toISOString().slice(0, 10),
         order: [],
+        finishSeq: 0,
+        comment: "",
         teams: []
     };
 
+    let clubTeams = [];
+    let clubPlayers = [];
+    let allStatsGames = [];
+    let statsChartInstance = null;
+    let realtimeChannel = null;
+    let syncTimer = null;
+    let pollTimer = null;
+
+    function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
     function initSetup() {
+        if (initialized) return;
+        initialized = true;
+
         try {
             if (localStorage.getItem('kegel_name')) document.getElementById('player-name').value = localStorage.getItem('kegel_name');
             if (localStorage.getItem('kegel_club')) document.getElementById('club-name').value = localStorage.getItem('kegel_club');
         } catch (e) {}
+
         updateLaneSelection();
         updateCompLaneSelection();
         renderTeamInputs();
+
         window.addEventListener('keydown', (e) => { if (isAlertActive && e.key === "Enter") closeAlert(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && comp.eventId && (currentView === 'hub' || currentView === 'report')) {
+                refreshCompetitionFromCloud(true);
+            }
+        });
+
+        loadMasterData().then(() => {
+            const urlCode = new URLSearchParams(window.location.search).get('code');
+            if (urlCode && /^\d{6}$/.test(urlCode.trim())) {
+                joinCompetitionByCode(urlCode.trim());
+            } else {
+                restoreState();
+            }
+        });
     }
 
     document.addEventListener('DOMContentLoaded', initSetup);
     if (document.readyState !== 'loading') initSetup();
 
+    function setCloudStatus(ok, text) {
+        const el = document.getElementById('cloud-status-pill');
+        if (!el) return;
+        el.className = 'cloud-pill ' + (ok ? 'cloud-ok' : 'cloud-off');
+        el.innerText = text;
+    }
+
+    async function loadMasterData() {
+        if (!db) {
+            setCloudStatus(false, '🟡 Offline (nur lokal)');
+            return;
+        }
+        try {
+            const [tRes, pRes, evRes] = await Promise.all([
+                db.from('teams').select('*').order('name'),
+                db.from('players').select('*').eq('active', true).order('name'),
+                db.from('events').select('id, room_code, location, mode, event_date, created_at')
+                    .eq('event_type', 'competition').order('created_at', { ascending: false }).limit(5)
+            ]);
+
+            if (tRes.error) throw tRes.error;
+            clubTeams = tRes.data || [];
+            clubPlayers = pRes.data || [];
+            setCloudStatus(true, '🟢 Cloud verbunden (Live-Sync aktiv)');
+            populateMasterSelects();
+            renderRecentCompetitions(evRes.data || []);
+        } catch (err) {
+            console.warn('Cloud-Init:', err);
+            setCloudStatus(false, '🟡 Cloud nicht erreichbar (Offline-Modus)');
+        }
+    }
+
+    function populateMasterSelects() {
+        const singleSel = document.getElementById('single-player-preset');
+        if (singleSel) {
+            const prev = singleSel.value;
+            singleSel.innerHTML = '<option value="">-- Freie Eingabe / Gast --</option>';
+            clubPlayers.forEach(p => {
+                const team = clubTeams.find(t => t.id === p.team_id);
+                const label = team ? `${p.name} (${team.name})` : p.name;
+                singleSel.innerHTML += `<option value="${p.id}">${esc(label)}</option>`;
+            });
+            singleSel.value = prev;
+        }
+
+        const newPlayerTeam = document.getElementById('new-player-team');
+        if (newPlayerTeam) {
+            newPlayerTeam.innerHTML = '<option value="">-- Ohne Mannschaft --</option>';
+            clubTeams.forEach(t => {
+                newPlayerTeam.innerHTML += `<option value="${t.id}">${esc(t.name)}</option>`;
+            });
+        }
+
+        const statPlayer = document.getElementById('stat-filter-player');
+        if (statPlayer) {
+            const prev = statPlayer.value;
+            statPlayer.innerHTML = '<option value="">Alle Kegler</option>';
+            clubPlayers.forEach(p => {
+                statPlayer.innerHTML += `<option value="id:${p.id}">${esc(p.name)}</option>`;
+            });
+            if (prev) statPlayer.value = prev;
+        }
+
+        for (let t = 0; t < 4; t++) {
+            const presetSel = document.getElementById(`team-preset-${t}`);
+            if (presetSel) {
+                const prev = presetSel.value;
+                presetSel.innerHTML = '<option value="">-- Mannschaft manuell eingeben --</option>';
+                clubTeams.forEach(team => {
+                    presetSel.innerHTML += `<option value="${team.id}">${esc(team.name)}</option>`;
+                });
+                presetSel.value = prev;
+            }
+        }
+        renderRosterList();
+    }
+
+    function renderRecentCompetitions(events) {
+        const box = document.getElementById('recent-comps-box');
+        if (!box) return;
+        if (!events || !events.length) {
+            box.innerHTML = '';
+            return;
+        }
+        box.innerHTML = '<div style="font-size:0.8rem; font-weight:700; color:#555; margin-top:4px;">Letzte Wettkämpfe:</div>';
+        events.forEach(ev => {
+            const dateStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('de-DE') : '';
+            const loc = ev.location ? ` · ${esc(ev.location)}` : '';
+            box.innerHTML += `
+                <div class="recent-event-item">
+                    <div>
+                        <strong>Code ${esc(ev.room_code)}</strong> · ${esc(MODE_LABELS[ev.mode] || ev.mode)}${loc} <small>(${dateStr})</small>
+                    </div>
+                    <button type="button" class="btn-nav btn-sm btn-blue" onclick="joinCompetitionByCode('${esc(ev.room_code)}')">Öffnen</button>
+                </div>
+            `;
+        });
+    }
+
+    function applySinglePreset() {
+        const pid = document.getElementById('single-player-preset').value;
+        if (!pid) {
+            config.playerId = null;
+            return;
+        }
+        const pl = clubPlayers.find(p => p.id === pid);
+        if (!pl) return;
+        const team = clubTeams.find(t => t.id === pl.team_id);
+        document.getElementById('player-name').value = pl.name;
+        if (team) document.getElementById('club-name').value = team.club || team.name;
+        config.playerId = pl.id;
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STATE_KEY, JSON.stringify({
+                view: currentView, config, singleBuffer, activeCompRef, comp
+            }));
+        } catch (e) {}
+    }
+
+    function clearSavedState() {
+        try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+    }
+
+    async function restoreState() {
+        try {
+            const raw = localStorage.getItem(STATE_KEY);
+            if (!raw) return;
+            const st = JSON.parse(raw);
+            if (!st || !st.view || st.view === "setup") return;
+
+            if (st.comp) comp = st.comp;
+            if (st.config) config = st.config;
+            if (st.singleBuffer) singleBuffer = st.singleBuffer;
+            activeCompRef = st.activeCompRef || null;
+
+            if (st.view === "hub" || st.view === "report") {
+                if (comp.eventId && db) await refreshCompetitionFromCloud(true);
+                if (st.view === "report") openReportView();
+                else { showOnlyView("comp-hub"); renderHub(); startCompListeners(); }
+            } else if (st.view === "main") {
+                if (activeCompRef && comp.teams[activeCompRef.teamIdx] && comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx]) {
+                    const team = comp.teams[activeCompRef.teamIdx];
+                    const pl = team.players[activeCompRef.playerIdx];
+                    document.getElementById('btn-main-back').innerText = "⬅ Zurück zur Übersicht";
+                    document.getElementById('btn-finish-to-table').style.display = 'inline-block';
+                    document.getElementById('btn-save-single-cloud').style.display = 'none';
+                    document.getElementById('final-comment-input').value = pl.comment || "";
+                    openSingleSheet(pl.name, team.name, comp.mode, comp.start, pl.throws, pl.warmup);
+                } else {
+                    activeCompRef = null;
+                    document.getElementById('btn-main-back').innerText = "⬅ NEU";
+                    document.getElementById('btn-finish-to-table').style.display = 'none';
+                    document.getElementById('btn-save-single-cloud').style.display = db ? 'inline-block' : 'none';
+                    document.getElementById('final-comment-input').value = config.comment || "";
+                    openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function showOnlyView(viewId) {
+        ['setup-screen', 'comp-hub', 'main-app', 'report-view'].forEach(id => {
+            document.getElementById(id).style.display = (id === viewId) ? 'block' : 'none';
+        });
+        if (viewId === 'setup-screen') {
+            currentView = 'setup';
+            stopCompListeners();
+        } else if (viewId === 'comp-hub') {
+            currentView = 'hub';
+        } else if (viewId === 'main-app') {
+            currentView = 'main';
+        } else if (viewId === 'report-view') {
+            currentView = 'report';
+        }
+    }
+
     function switchSetupTab(tab) {
-        const isComp = tab === 'comp';
-        document.getElementById('tab-single').classList.toggle('active', !isComp);
-        document.getElementById('tab-comp').classList.toggle('active', isComp);
-        document.getElementById('panel-single').style.display = isComp ? 'none' : 'block';
-        document.getElementById('panel-comp').style.display = isComp ? 'block' : 'none';
-        if (isComp && !document.getElementById('comp-teams-container').children.length) renderTeamInputs();
+        document.getElementById('tab-single').classList.toggle('active', tab === 'single');
+        document.getElementById('tab-comp').classList.toggle('active', tab === 'comp');
+        document.getElementById('tab-stats').classList.toggle('active', tab === 'stats');
+
+        document.getElementById('panel-single').style.display = (tab === 'single') ? 'block' : 'none';
+        document.getElementById('panel-comp').style.display = (tab === 'comp') ? 'block' : 'none';
+        document.getElementById('panel-stats').style.display = (tab === 'stats') ? 'block' : 'none';
+
+        if (tab === 'comp') {
+            if (!document.getElementById('comp-teams-container').children.length) renderTeamInputs();
+            loadMasterData();
+        }
+        if (tab === 'stats') {
+            loadStatisticsFromCloud();
+        }
     }
 
     function updateLaneSelection() {
@@ -421,7 +897,7 @@
         const cur = ls.value;
         ls.innerHTML = '<option value="1">Bahn 1</option><option value="2">Bahn 2</option>';
         if (modeEl.value === "120-4") ls.innerHTML += '<option value="3">Bahn 3</option><option value="4">Bahn 4</option>';
-        ls.value = (cur > 2 && modeEl.value !== "120-4") ? "1" : cur;
+        ls.value = (parseInt(cur, 10) > 2 && modeEl.value !== "120-4") ? "1" : cur;
     }
 
     function updateCompLaneSelection() {
@@ -434,7 +910,16 @@
         const cur = ls.value;
         ls.innerHTML = '<option value="1">Bahn 1</option><option value="2">Bahn 2</option>';
         if (modeEl.value === "120-4") ls.innerHTML += '<option value="3">Bahn 3</option><option value="4">Bahn 4</option>';
-        ls.value = (cur > 2 && modeEl.value !== "120-4") ? "1" : cur;
+        ls.value = (parseInt(cur, 10) > 2 && modeEl.value !== "120-4") ? "1" : cur;
+    }
+
+    function buildStarterOptions(count, selectedVal) {
+        const clamped = Math.min(count, Math.max(1, parseInt(selectedVal, 10) || 1));
+        let html = "";
+        for (let s = 1; s <= count; s++) {
+            html += `<option value="${s}" ${s === clamped ? 'selected' : ''}>Startkegler ${s}</option>`;
+        }
+        return html;
     }
 
     function renderTeamInputs() {
@@ -444,10 +929,15 @@
 
         const defaults = ["SV Rogäsen", "Gast 1", "Gast 2", "Gast 3"];
         for (let t = 0; t < count; t++) {
-            let starterOptions = "";
-            for (let s = 1; s <= 10; s++) starterOptions += `<option value="${s}">Startkegler ${s}</option>`;
+            const defaultPlayerCount = 4;
             container.innerHTML += `
                 <div class="team-box">
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label for="team-preset-${t}">Gespeicherte Mannschaft laden (optional):</label>
+                        <select id="team-preset-${t}" onchange="applyTeamPreset(${t})">
+                            <option value="">-- Mannschaft manuell eingeben --</option>
+                        </select>
+                    </div>
                     <div class="team-header">
                         <div>
                             <label for="team-name-${t}">Mannschaft ${t + 1}:</label>
@@ -456,30 +946,57 @@
                         <div>
                             <label for="team-count-${t}">Anzahl Kegler:</label>
                             <select id="team-count-${t}" onchange="syncTeamPlayerCount(${t})">
-                                ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${n===4?'selected':''}>${n} Kegler</option>`).join('')}
+                                ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${n===defaultPlayerCount?'selected':''}>${n} Kegler</option>`).join('')}
                             </select>
                         </div>
                         <div>
-                            <label for="team-starter-${t}">Startkegler (1–10):</label>
-                            <select id="team-starter-${t}">${starterOptions}</select>
+                            <label for="team-starter-${t}">Startkegler (1–${defaultPlayerCount}):</label>
+                            <select id="team-starter-${t}">${buildStarterOptions(defaultPlayerCount, 1)}</select>
                         </div>
                     </div>
                     <div class="player-grid" id="team-players-${t}">
-                        ${[1,2,3,4].map(n => `<input type="text" id="t${t}-p${n-1}" placeholder="Kegler ${n}">`).join('')}
+                        ${[1,2,3,4].map(n => `<input type="text" id="t${t}-p${n-1}" data-pid="" placeholder="Kegler ${n}">`).join('')}
                     </div>
                 </div>
             `;
+        }
+        populateMasterSelects();
+    }
+
+    function applyTeamPreset(t) {
+        const tid = document.getElementById(`team-preset-${t}`).value;
+        if (!tid) return;
+        const team = clubTeams.find(x => x.id === tid);
+        if (!team) return;
+        document.getElementById(`team-name-${t}`).value = team.name;
+        const members = clubPlayers.filter(p => p.team_id === tid).slice(0, 10);
+        if (members.length > 0) {
+            document.getElementById(`team-count-${t}`).value = String(members.length);
+            syncTeamPlayerCount(t);
+            members.forEach((m, idx) => {
+                const inp = document.getElementById(`t${t}-p${idx}`);
+                if (inp) {
+                    inp.value = m.name;
+                    inp.dataset.pid = m.id;
+                }
+            });
         }
     }
 
     function syncTeamPlayerCount(t) {
         const count = parseInt(document.getElementById(`team-count-${t}`).value, 10) || 4;
         const grid = document.getElementById(`team-players-${t}`);
-        const existing = Array.from(grid.querySelectorAll('input')).map(i => i.value);
+        const existing = Array.from(grid.querySelectorAll('input')).map(i => ({ val: i.value, pid: i.dataset.pid || '' }));
         grid.innerHTML = "";
         for (let i = 0; i < count; i++) {
-            grid.innerHTML += `<input type="text" id="t${t}-p${i}" value="${existing[i] || ''}" placeholder="Kegler ${i + 1}">`;
+            const ex = existing[i] || { val: '', pid: '' };
+            grid.innerHTML += `<input type="text" id="t${t}-p${i}" value="${esc(ex.val)}" data-pid="${esc(ex.pid)}" placeholder="Kegler ${i + 1}">`;
         }
+
+        const starterSel = document.getElementById(`team-starter-${t}`);
+        const starterLabel = document.querySelector(`label[for="team-starter-${t}"]`);
+        if (starterLabel) starterLabel.innerText = `Startkegler (1–${count}):`;
+        if (starterSel) starterSel.innerHTML = buildStarterOptions(count, starterSel.value);
     }
 
     function buildOrder(mode, startLane) {
@@ -533,11 +1050,20 @@
         const clubEl = document.getElementById('club-name');
         const modeEl = document.getElementById('game-mode');
         const laneEl = document.getElementById('start-lane-select');
+        const presetId = document.getElementById('single-player-preset').value || null;
 
         config.name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : "Gast";
         config.club = (clubEl && clubEl.value.trim()) ? clubEl.value.trim() : "SV Rogäsen";
         config.mode = modeEl ? modeEl.value : "dreibahn";
         config.start = (laneEl && laneEl.value) ? (parseInt(laneEl.value, 10) || 1) : 1;
+        config.location = (document.getElementById('single-location').value || "").trim();
+        config.eventType = document.getElementById('single-event-type').value || "training";
+        config.playerId = presetId;
+        config.comment = "";
+
+        const order = buildOrder(config.mode, config.start);
+        const totalThrows = order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
+        singleBuffer = { warmup: ["", "", "", "", ""], throws: new Array(totalThrows).fill(""), eventId: null, gameId: null };
 
         try {
             localStorage.setItem('kegel_name', config.name);
@@ -546,49 +1072,273 @@
 
         document.getElementById('btn-main-back').innerText = "⬅ NEU";
         document.getElementById('btn-finish-to-table').style.display = 'none';
-        openSingleSheet(config.name, config.club, config.mode, config.start, null, null);
+        document.getElementById('btn-save-single-cloud').style.display = db ? 'inline-block' : 'none';
+        document.getElementById('final-comment-input').value = "";
+        openSingleSheet(config.name, config.club, config.mode, config.start, singleBuffer.throws, singleBuffer.warmup);
+        saveState();
     }
 
-    function startCompetition() {
+    function generateRoomCode() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    async function startCompetition() {
         const count = Math.min(4, Math.max(2, parseInt(document.getElementById('comp-team-count').value, 10) || 4));
         comp.mode = document.getElementById('comp-mode').value;
         comp.start = parseInt(document.getElementById('comp-start-lane').value, 10) || 1;
+        comp.location = (document.getElementById('comp-location').value || "").trim();
+        comp.eventDate = new Date().toISOString().slice(0, 10);
         comp.order = buildOrder(comp.mode, comp.start);
+        comp.finishSeq = 0;
+        comp.comment = "";
+        comp.eventId = null;
+        comp.roomCode = generateRoomCode();
         const totalThrows = comp.order.reduce((acc, s) => acc + s.r.reduce((a, b) => a + b, 0), 0);
 
         comp.teams = [];
         for (let t = 0; t < count; t++) {
             const teamName = document.getElementById(`team-name-${t}`).value.trim() || `Mannschaft ${t + 1}`;
             const pCount = parseInt(document.getElementById(`team-count-${t}`).value, 10) || 4;
-            const starter = parseInt(document.getElementById(`team-starter-${t}`).value, 10) || 1;
+            const starter = Math.min(pCount, Math.max(1, parseInt(document.getElementById(`team-starter-${t}`).value, 10) || 1));
             const players = [];
             for (let p = 0; p < pCount; p++) {
-                const pName = document.getElementById(`t${t}-p${p}`).value.trim() || `Kegler ${p + 1}`;
+                const inp = document.getElementById(`t${t}-p${p}`);
+                const pName = inp.value.trim() || `Kegler ${p + 1}`;
+                let pid = (inp.dataset.pid || '').trim() || null;
+                if (!pid && clubPlayers.length) {
+                    const match = clubPlayers.find(cp => cp.name.toLowerCase() === pName.toLowerCase());
+                    if (match) pid = match.id;
+                }
                 players.push({
+                    gameId: null,
+                    playerId: pid,
                     name: pName,
                     startNumber: p + 1,
+                    isStarter: (p + 1) === starter,
                     warmup: ["", "", "", "", ""],
                     throws: new Array(totalThrows).fill(""),
                     completed: false,
-                    th: 0, tp: 0, rat: 0, comment: ""
+                    completedOrder: 0,
+                    lockedBy: null,
+                    th: 0, tp: 0, rat: 0,
+                    bohleHolz: 0, schereHolz: 0, classicHolz: 0,
+                    comment: ""
                 });
             }
             comp.teams.push({ name: teamName, starter, players });
         }
 
-        document.getElementById('setup-screen').style.display = 'none';
-        document.getElementById('report-view').style.display = 'none';
-        document.getElementById('main-app').style.display = 'none';
-        document.getElementById('comp-hub').style.display = 'block';
+        if (db) {
+            try {
+                const { data: evData, error: evErr } = await db.from('events').insert({
+                    room_code: comp.roomCode,
+                    event_type: 'competition',
+                    mode: comp.mode,
+                    location: comp.location,
+                    start_lane: comp.start,
+                    event_date: comp.eventDate,
+                    finish_seq: 0,
+                    comment: ''
+                }).select().single();
+
+                if (evErr) throw evErr;
+                comp.eventId = evData.id;
+
+                const gameRows = [];
+                comp.teams.forEach(team => {
+                    team.players.forEach(pl => {
+                        gameRows.push({
+                            event_id: comp.eventId,
+                            player_id: pl.playerId,
+                            player_name: pl.name,
+                            team_name: team.name,
+                            start_number: pl.startNumber,
+                            is_starter: pl.isStarter,
+                            warmup_json: pl.warmup,
+                            throws_json: pl.throws,
+                            completed: false
+                        });
+                    });
+                });
+
+                const { data: insertedGames, error: gErr } = await db.from('games').insert(gameRows).select();
+                if (gErr) throw gErr;
+
+                let k = 0;
+                comp.teams.forEach(team => {
+                    team.players.forEach(pl => {
+                        if (insertedGames[k]) pl.gameId = insertedGames[k].id;
+                        k++;
+                    });
+                });
+            } catch (err) {
+                console.error(err);
+                alert('Cloud-Speicherung fehlgeschlagen – Wettkampf läuft vorerst lokal weiter.');
+            }
+        }
+
+        showOnlyView('comp-hub');
         renderHub();
+        startCompListeners();
+        saveState();
+    }
+
+    async function joinCompetitionByCode(passedCode) {
+        if (!db) {
+            alert('Keine Cloud-Verbindung verfügbar.');
+            return;
+        }
+        const raw = passedCode || document.getElementById('join-code-input').value;
+        const code = String(raw || '').replace(/\D/g, '').trim();
+        if (code.length !== 6) {
+            alert('Bitte einen gültigen 6-stelligen Wettkampf-Code eingeben.');
+            return;
+        }
+
+        try {
+            const { data: ev, error: evErr } = await db.from('events').select('*').eq('room_code', code).single();
+            if (evErr || !ev) {
+                alert(`Kein Wettkampf mit Code "${code}" gefunden.`);
+                return;
+            }
+            const { data: games, error: gErr } = await db.from('games').select('*').eq('event_id', ev.id).order('start_number');
+            if (gErr) throw gErr;
+
+            hydrateCompetitionFromRows(ev, games || []);
+            showOnlyView('comp-hub');
+            renderHub();
+            startCompListeners();
+            saveState();
+        } catch (err) {
+            console.error(err);
+            alert('Fehler beim Laden des Wettkampfs.');
+        }
+    }
+
+    function hydrateCompetitionFromRows(ev, games) {
+        comp.eventId = ev.id;
+        comp.roomCode = ev.room_code;
+        comp.mode = ev.mode;
+        comp.start = ev.start_lane || 1;
+        comp.location = ev.location || '';
+        comp.eventDate = ev.event_date || new Date().toISOString().slice(0, 10);
+        comp.finishSeq = ev.finish_seq || 0;
+        comp.comment = ev.comment || '';
+        comp.order = buildOrder(comp.mode, comp.start);
+
+        const teamMap = new Map();
+        games.forEach(g => {
+            if (!teamMap.has(g.team_name)) {
+                teamMap.set(g.team_name, { name: g.team_name, starter: 1, players: [] });
+            }
+            const tObj = teamMap.get(g.team_name);
+            if (g.is_starter) tObj.starter = g.start_number;
+            tObj.players.push({
+                gameId: g.id,
+                playerId: g.player_id,
+                name: g.player_name,
+                startNumber: g.start_number,
+                isStarter: g.is_starter,
+                warmup: Array.isArray(g.warmup_json) ? g.warmup_json : ["","","","",""],
+                throws: Array.isArray(g.throws_json) ? g.throws_json : [],
+                completed: !!g.completed,
+                completedOrder: g.completed_order || 0,
+                lockedBy: g.locked_by || null,
+                th: g.total_holz || 0,
+                tp: g.total_plus_minus || 0,
+                rat: g.ratten || 0,
+                bohleHolz: g.bohle_holz || 0,
+                schereHolz: g.schere_holz || 0,
+                classicHolz: g.classic_holz || 0,
+                comment: g.comment || ''
+            });
+        });
+
+        comp.teams = Array.from(teamMap.values());
+        comp.teams.forEach(t => t.players.sort((a, b) => a.startNumber - b.startNumber));
+    }
+
+    async function refreshCompetitionFromCloud(silent) {
+        if (!db || !comp.eventId) return;
+        try {
+            const [evRes, gRes] = await Promise.all([
+                db.from('events').select('*').eq('id', comp.eventId).single(),
+                db.from('games').select('*').eq('event_id', comp.eventId).order('start_number')
+            ]);
+            if (evRes.error || gRes.error) return;
+            hydrateCompetitionFromRows(evRes.data, gRes.data || []);
+            if (currentView === 'hub') renderHub();
+            else if (currentView === 'report') openReportView();
+            saveState();
+        } catch (e) {
+            if (!silent) alert('Aktualisierung fehlgeschlagen (evtl. offline).');
+        }
+    }
+
+    function startCompListeners() {
+        stopCompListeners();
+        if (!db || !comp.eventId) return;
+        realtimeChannel = db.channel('comp_' + comp.eventId)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: `event_id=eq.${comp.eventId}` }, () => {
+                if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
+            })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${comp.eventId}` }, () => {
+                if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
+            })
+            .subscribe();
+
+        pollTimer = setInterval(() => {
+            if (currentView === 'hub' || currentView === 'report') refreshCompetitionFromCloud(true);
+        }, 12000);
+    }
+
+    function stopCompListeners() {
+        if (realtimeChannel && db) {
+            db.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+        }
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    function leaveCompetition() {
+        if (confirm('Zurück zur Startseite? (Über den Code kannst du jederzeit wieder beitreten.)')) {
+            stopCompListeners();
+            clearSavedState();
+            window.history.replaceState({}, '', window.location.pathname);
+            showOnlyView('setup-screen');
+            loadMasterData();
+        }
+    }
+
+    function copyRoomCode() {
+        if (!comp.roomCode) return;
+        navigator.clipboard?.writeText(comp.roomCode).then(() => alert(`Code ${comp.roomCode} kopiert!`));
+    }
+
+    function copyRoomLink() {
+        if (!comp.roomCode) return;
+        const url = `${window.location.origin}${window.location.pathname}?code=${comp.roomCode}`;
+        navigator.clipboard?.writeText(url).then(() => alert(`Beitritts-Link kopiert:\n${url}`));
     }
 
     function renderHub() {
+        const banner = document.getElementById('hub-code-banner');
+        if (comp.eventId && comp.roomCode) {
+            banner.style.display = 'flex';
+            document.getElementById('hub-room-code').innerText = comp.roomCode;
+        } else {
+            banner.style.display = 'none';
+        }
+
         const totalPlayers = comp.teams.reduce((s, t) => s + t.players.length, 0);
         const donePlayers = comp.teams.reduce((s, t) => s + t.players.filter(p => p.completed).length, 0);
-        document.getElementById('hub-info').innerText = `${comp.teams.length} Mannschaften · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
-        document.getElementById('hub-mode').innerText = document.getElementById('comp-mode').options[document.getElementById('comp-mode').selectedIndex].text;
-        document.getElementById('hub-date').innerText = new Date().toLocaleDateString('de-DE');
+        const locPrefix = comp.location ? `${comp.location} · ` : '';
+        document.getElementById('hub-info').innerText = `${locPrefix}${comp.teams.length} Mannschaften · ${donePlayers} / ${totalPlayers} Spiele abgeschlossen`;
+        document.getElementById('hub-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
+        document.getElementById('hub-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
 
         const list = document.getElementById('hub-teams-list');
         list.innerHTML = "";
@@ -596,15 +1346,30 @@
             const teamDoneH = team.players.filter(p => p.completed).reduce((s, p) => s + p.th, 0);
             let rowsHtml = "";
             team.players.forEach((pl, pIdx) => {
-                const isStarter = pl.startNumber === team.starter;
-                const statusHtml = pl.completed
-                    ? `<span class="status-badge status-done">✓ Fertig: ${pl.th} Hlz (${pl.tp > 0 ? '+' : ''}${pl.tp})</span>`
-                    : `<span class="status-badge">${isStarter ? 'Startkegler · ' : ''}Offen</span>`;
+                const isStarter = pl.isStarter || pl.startNumber === team.starter;
+                const lockedOther = !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId;
+                const lockedMine = !pl.completed && pl.lockedBy === deviceId;
+
+                let statusHtml = '';
+                let btnLabel = '🎳 Spiel starten';
+                if (pl.completed) {
+                    statusHtml = `<span class="status-badge status-done">✓ Fertig: ${pl.th} Hlz (${pl.tp > 0 ? '+' : ''}${pl.tp})</span>`;
+                    btnLabel = 'Bearbeiten';
+                } else if (lockedOther) {
+                    statusHtml = `<span class="status-badge status-lock">🔒 Wird auf anderem Gerät eingetragen</span>`;
+                    btnLabel = 'Trotzdem übernehmen';
+                } else if (lockedMine) {
+                    statusHtml = `<span class="status-badge status-mine">📱 Auf diesem Gerät aktiv</span>`;
+                    btnLabel = 'Fortsetzen';
+                } else {
+                    statusHtml = `<span class="status-badge">${isStarter ? 'Startkegler · ' : ''}Offen</span>`;
+                }
+
                 rowsHtml += `
                     <div class="hub-player-row">
-                        <div><strong>${pl.startNumber}. ${pl.name}</strong> ${statusHtml}</div>
+                        <div><strong>${pl.startNumber}. ${esc(pl.name)}</strong> ${statusHtml}</div>
                         <div style="display:flex; gap:6px;">
-                            <button type="button" class="btn-nav" onclick="openCompPlayer(${tIdx}, ${pIdx}, false)">${pl.completed ? 'Bearbeiten' : '🎳 Spiel starten'}</button>
+                            <button type="button" class="btn-nav" onclick="openCompPlayer(${tIdx}, ${pIdx}, false)">${btnLabel}</button>
                             ${pl.completed ? `<button type="button" class="btn-nav btn-dark" onclick="openCompPlayer(${tIdx}, ${pIdx}, true)">📄 Einzel-PDF</button>` : ''}
                         </div>
                     </div>
@@ -613,7 +1378,7 @@
             list.innerHTML += `
                 <div class="hub-team-card">
                     <div class="hub-team-title">
-                        <span>${team.name}</span>
+                        <span>${esc(team.name)}</span>
                         <span>Team-Holz (fertig): ${teamDoneH}</span>
                     </div>
                     ${rowsHtml}
@@ -622,19 +1387,40 @@
         });
     }
 
-    function openCompPlayer(teamIdx, playerIdx, immediatePrint) {
-        activeCompRef = { teamIdx, playerIdx };
+    async function openCompPlayer(teamIdx, playerIdx, immediatePrint) {
         const team = comp.teams[teamIdx];
         const pl = team.players[playerIdx];
 
+        if (!immediatePrint && !pl.completed && pl.lockedBy && pl.lockedBy !== deviceId) {
+            if (!confirm(`${pl.name} wird gerade auf einem anderen Gerät eingetragen. Wirklich auf dieses Gerät übernehmen?`)) return;
+        }
+
+        if (db && pl.gameId) {
+            try {
+                const { data: fresh } = await db.from('games').select('*').eq('id', pl.gameId).single();
+                if (fresh) {
+                    pl.warmup = Array.isArray(fresh.warmup_json) ? fresh.warmup_json : pl.warmup;
+                    pl.throws = Array.isArray(fresh.throws_json) ? fresh.throws_json : pl.throws;
+                    pl.completed = !!fresh.completed;
+                    pl.completedOrder = fresh.completed_order || 0;
+                    pl.comment = fresh.comment || pl.comment;
+                }
+                if (!immediatePrint) {
+                    pl.lockedBy = deviceId;
+                    await db.from('games').update({ locked_by: deviceId }).eq('id', pl.gameId);
+                }
+            } catch (e) {}
+        }
+
+        activeCompRef = { teamIdx, playerIdx };
         document.getElementById('btn-main-back').innerText = "⬅ Zurück zur Übersicht";
         document.getElementById('btn-finish-to-table').style.display = 'inline-block';
+        document.getElementById('btn-save-single-cloud').style.display = 'none';
+        document.getElementById('final-comment-input').value = pl.comment || "";
         openSingleSheet(pl.name, team.name, comp.mode, comp.start, pl.throws, pl.warmup);
+        saveState();
 
-        if (immediatePrint) {
-            document.getElementById('final-comment-input').value = pl.comment || "";
-            openFinishModal('single');
-        }
+        if (immediatePrint) openFinishModal('single');
     }
 
     function openSingleSheet(name, club, mode, startLane, existingThrows, existingWarmup) {
@@ -644,16 +1430,11 @@
         config.start = startLane;
         config.order = buildOrder(mode, startLane);
 
-        document.getElementById('setup-screen').style.display = 'none';
-        document.getElementById('comp-hub').style.display = 'none';
-        document.getElementById('report-view').style.display = 'none';
-        document.getElementById('main-app').style.display = 'block';
+        showOnlyView('main-app');
 
         document.getElementById('display-name').innerText = name;
         document.getElementById('display-club').innerText = club;
-        document.getElementById('display-mode').innerText = document.getElementById('comp-mode').options[
-            Array.from(document.getElementById('comp-mode').options).findIndex(o => o.value === mode)
-        ].text;
+        document.getElementById('display-mode').innerText = MODE_LABELS[mode] || mode;
         document.getElementById('date').innerText = new Date().toLocaleDateString('de-DE');
         document.getElementById('dreibahn-summary').style.display = (mode === "dreibahn") ? 'block' : 'none';
 
@@ -664,14 +1445,13 @@
         const tb = document.getElementById('tbody');
         tb.innerHTML = "";
 
-        // Einwerfen (5 Würfe, zählt nicht in Wertung oder Tabelle)
         let trW = document.createElement('tr');
         trW.style.backgroundColor = "#f9f9f9";
         let hW = `<td class="col-bahn"><small>Einwerfen</small></td>`;
         for (let i = 0; i < 10; i++) {
             if (i < 5) {
                 const wVal = existingWarmup ? (existingWarmup[i] || "") : "";
-                hW += `<td><input type="number" class="w-in warm-field" data-warm="${i}" value="${wVal}" oninput="goWarm(this)" inputmode="numeric"></td>`;
+                hW += `<td><input type="number" class="w-in warm-field" data-warm="${i}" value="${esc(wVal)}" oninput="goWarm(this)" inputmode="numeric"></td>`;
             } else {
                 hW += `<td style="background:#eee"></td>`;
             }
@@ -689,7 +1469,7 @@
                 for (let i = 0; i < 10; i++) {
                     if (i < num) {
                         const val = existingThrows ? (existingThrows[idx] || "") : "";
-                        h += `<td id="c-${idx}"><input type="number" class="w-in main-val ${val === '0' ? 'ratte-input' : ''}" data-idx="${idx}" value="${val}" oninput="go(this)" inputmode="numeric"></td>`;
+                        h += `<td id="c-${idx}"><input type="number" class="w-in main-val ${val === '0' ? 'ratte-input' : ''}" data-idx="${idx}" value="${esc(val)}" oninput="go(this)" inputmode="numeric"></td>`;
                         idx++;
                     } else h += `<td style="background:#eee"></td>`;
                 }
@@ -702,22 +1482,79 @@
         calcSingle();
     }
 
-    function handleMainBack() {
+    function syncActivePlayerBuffer() {
+        const warmup = Array.from(document.querySelectorAll('#tbody .warm-field')).map(i => i.value);
+        const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
+
         if (activeCompRef) {
             const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
-            pl.warmup = Array.from(document.querySelectorAll('#tbody .warm-field')).map(i => i.value);
-            pl.throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
-            activeCompRef = null;
-            document.getElementById('main-app').style.display = 'none';
-            document.getElementById('comp-hub').style.display = 'block';
-            renderHub();
+            pl.warmup = warmup;
+            pl.throws = throws;
+            const st = computePlayerStats(throws, config.order);
+            pl.th = st.th;
+            pl.tp = st.tp;
+            pl.rat = st.rat;
+            pl.bohleHolz = st.dbTotals.bohle.h;
+            pl.schereHolz = st.dbTotals.schere.h;
+            pl.classicHolz = st.dbTotals.classic.h;
+            scheduleCloudGameSync();
         } else {
-            if (confirm('Neues Setup?')) location.reload();
+            singleBuffer.warmup = warmup;
+            singleBuffer.throws = throws;
         }
     }
 
-    function finishCompPlayerGame() {
+    function scheduleCloudGameSync() {
+        if (!db || !activeCompRef) return;
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => { pushActiveCompGameToCloud(false); }, 600);
+    }
+
+    async function pushActiveCompGameToCloud(unlock) {
+        if (!db || !activeCompRef) return;
+        const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
+        if (!pl || !pl.gameId) return;
+        try {
+            await db.from('games').update({
+                warmup_json: pl.warmup,
+                throws_json: pl.throws,
+                total_holz: pl.th,
+                total_plus_minus: pl.tp,
+                ratten: pl.rat,
+                bohle_holz: pl.bohleHolz || 0,
+                schere_holz: pl.schereHolz || 0,
+                classic_holz: pl.classicHolz || 0,
+                completed: pl.completed,
+                completed_order: pl.completedOrder || 0,
+                locked_by: unlock ? null : deviceId,
+                comment: pl.comment || '',
+                updated_at: new Date().toISOString()
+            }).eq('id', pl.gameId);
+        } catch (e) {}
+    }
+
+    async function handleMainBack() {
+        if (activeCompRef) {
+            if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+            syncActivePlayerBuffer();
+            await pushActiveCompGameToCloud(true);
+            comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].lockedBy = null;
+            activeCompRef = null;
+            showOnlyView('comp-hub');
+            renderHub();
+            saveState();
+        } else {
+            if (confirm('Neues Setup?')) {
+                clearSavedState();
+                location.reload();
+            }
+        }
+    }
+
+    async function finishCompPlayerGame() {
         if (!activeCompRef) return;
+        if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+
         const warmup = Array.from(document.querySelectorAll('#tbody .warm-field')).map(i => i.value);
         const throws = Array.from(document.querySelectorAll('#tbody .main-val')).map(i => i.value);
         const st = computePlayerStats(throws, config.order);
@@ -728,12 +1565,102 @@
         pl.th = st.th;
         pl.tp = st.tp;
         pl.rat = st.rat;
-        pl.completed = true;
+        pl.bohleHolz = st.dbTotals.bohle.h;
+        pl.schereHolz = st.dbTotals.schere.h;
+        pl.classicHolz = st.dbTotals.classic.h;
 
+        if (!pl.completed || !pl.completedOrder) {
+            if (db && comp.eventId) {
+                try {
+                    const { data: top } = await db.from('games').select('completed_order')
+                        .eq('event_id', comp.eventId).order('completed_order', { ascending: false }).limit(1);
+                    pl.completedOrder = ((top && top[0] && top[0].completed_order) || 0) + 1;
+                } catch (e) {
+                    comp.finishSeq = (comp.finishSeq || 0) + 1;
+                    pl.completedOrder = comp.finishSeq;
+                }
+            } else {
+                comp.finishSeq = (comp.finishSeq || 0) + 1;
+                pl.completedOrder = comp.finishSeq;
+            }
+        }
+
+        pl.completed = true;
+        pl.lockedBy = null;
+
+        await pushActiveCompGameToCloud(true);
         activeCompRef = null;
-        document.getElementById('main-app').style.display = 'none';
-        document.getElementById('comp-hub').style.display = 'block';
+        showOnlyView('comp-hub');
         renderHub();
+        saveState();
+    }
+
+    async function saveSingleGameToCloud() {
+        if (!db) {
+            alert('Keine Cloud-Verbindung verfügbar.');
+            return;
+        }
+        syncActivePlayerBuffer();
+        const st = computePlayerStats(singleBuffer.throws, config.order);
+        const today = new Date().toISOString().slice(0, 10);
+
+        try {
+            if (!singleBuffer.eventId) {
+                const { data: ev, error: evErr } = await db.from('events').insert({
+                    room_code: 'S' + generateRoomCode(),
+                    event_type: config.eventType || 'training',
+                    mode: config.mode,
+                    location: config.location || '',
+                    start_lane: config.start || 1,
+                    event_date: today,
+                    comment: config.comment || ''
+                }).select().single();
+                if (evErr) throw evErr;
+                singleBuffer.eventId = ev.id;
+            }
+
+            let pid = config.playerId || null;
+            if (!pid && clubPlayers.length) {
+                const match = clubPlayers.find(cp => cp.name.toLowerCase() === config.name.toLowerCase());
+                if (match) pid = match.id;
+            }
+
+            const payload = {
+                event_id: singleBuffer.eventId,
+                player_id: pid,
+                player_name: config.name,
+                team_name: config.club,
+                start_number: 1,
+                is_starter: true,
+                warmup_json: singleBuffer.warmup,
+                throws_json: singleBuffer.throws,
+                total_holz: st.th,
+                total_plus_minus: st.tp,
+                ratten: st.rat,
+                bohle_holz: st.dbTotals.bohle.h,
+                schere_holz: st.dbTotals.schere.h,
+                classic_holz: st.dbTotals.classic.h,
+                completed: true,
+                completed_order: 1,
+                comment: config.comment || '',
+                updated_at: new Date().toISOString()
+            };
+
+            if (!singleBuffer.gameId) {
+                const { data: g, error: gErr } = await db.from('games').insert(payload).select().single();
+                if (gErr) throw gErr;
+                singleBuffer.gameId = g.id;
+            } else {
+                const { error: gErr } = await db.from('games').update(payload).eq('id', singleBuffer.gameId);
+                if (gErr) throw gErr;
+            }
+
+            saveState();
+            alert(`✅ ${config.eventType === 'training' ? 'Training' : 'Einzelspiel'} (${st.th} Holz) in der Vereinsdatenbank gespeichert!`);
+        } catch (err) {
+            console.error(err);
+            alert('Fehler beim Speichern in Supabase.');
+        }
     }
 
     function computePlayerStats(throws, orderList) {
@@ -796,10 +1723,13 @@
     function goWarm(el) {
         if (isAlertActive) return;
         el.value = el.value.replace(/[^0-9]/g, '').slice(-1);
+        syncActivePlayerBuffer();
+        saveState();
         if (el.value !== "") {
             const curW = parseInt(el.dataset.warm, 10);
             if (curW === 4) {
-                showAlert("✅ EINWERFEN BEENDET!<br>Spielstart!", "warmup");
+                const firstMain = document.querySelector('#tbody .main-val');
+                if (firstMain && firstMain.value === "") showAlert("✅ EINWERFEN BEENDET!<br>Spielstart!", "warmup");
             } else {
                 const n = document.querySelector(`#tbody input[data-warm="${curW + 1}"]`);
                 if (n) n.focus();
@@ -814,28 +1744,36 @@
         if (el.value !== "") {
             const cur = parseInt(el.dataset.idx, 10);
             const nI = cur + 1;
+            const nextEl = document.querySelector(`#tbody input[data-idx="${nI}"]`);
+            const nextIsEmpty = !nextEl || nextEl.value === "";
             let msg = "";
-            if (config.mode === "100") {
-                if (nI === 24 || nI === 74) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
-                else if (nI === 49) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
-                else if (nI === 99) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
-            } else if (config.mode === "120-2") {
-                if (nI === 29 || nI === 89) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
-                else if (nI === 59) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
-                else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
-            } else if (config.mode === "dreibahn") {
-                if (nI === 39) msg = "🔀 WECHSEL ZU SCHERE<br>nach nächstem Wurf!";
-                else if (nI === 79) msg = "🔀 WECHSEL ZU CLASSIC<br>nach nächstem Wurf!";
-                else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
-            } else {
-                if ([14, 44, 74, 104].includes(nI)) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
-                else if ([29, 59, 89].includes(nI)) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
-                else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
+
+            if (nextIsEmpty) {
+                if (config.mode === "100") {
+                    if (nI === 24 || nI === 74) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
+                    else if (nI === 49) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
+                    else if (nI === 99) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
+                } else if (config.mode === "120-2") {
+                    if (nI === 29 || nI === 89) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
+                    else if (nI === 59) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
+                    else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
+                } else if (config.mode === "dreibahn") {
+                    if (nI === 39) msg = "🔀 WECHSEL ZU SCHERE<br>nach nächstem Wurf!";
+                    else if (nI === 79) msg = "🔀 WECHSEL ZU CLASSIC<br>nach nächstem Wurf!";
+                    else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
+                } else {
+                    if ([14, 44, 74, 104].includes(nI)) msg = "⚠️ AUFSATZWECHSEL<br>nach nächstem Wurf!";
+                    else if ([29, 59, 89].includes(nI)) msg = "🔀 BAHNWECHSEL<br>nach nächstem Wurf!";
+                    else if (nI === 119) msg = "🏁 SPIELENDE<br>nach nächstem Wurf!";
+                }
             }
+
             if (msg !== "") showAlert(msg, cur.toString());
-            else { const n = document.querySelector(`#tbody input[data-idx="${nI}"]`); if (n) n.focus(); }
+            else if (nextEl && nextIsEmpty) nextEl.focus();
         }
         calcSingle();
+        syncActivePlayerBuffer();
+        saveState();
     }
 
     function calcSingle() {
@@ -870,24 +1808,53 @@
         const donePlayers = [];
         const totalRegistered = comp.teams.reduce((s, t) => s + t.players.length, 0);
 
-        const teamSummary = comp.teams.map(team => {
-            let teamH = 0, teamP = 0, teamRat = 0, doneCount = 0;
+        comp.teams.forEach((team, tIdx) => {
+            team.players.filter(p => p.completed).forEach(pl => {
+                donePlayers.push({
+                    name: pl.name,
+                    teamName: team.name,
+                    teamIdx: tIdx,
+                    startNumber: pl.startNumber,
+                    completedOrder: pl.completedOrder || Number.MAX_SAFE_INTEGER,
+                    th: pl.th,
+                    tp: pl.tp,
+                    rat: pl.rat,
+                    points: 0
+                });
+            });
+        });
+
+        const byAsc = [...donePlayers].sort((a, b) => {
+            if (a.th !== b.th) return a.th - b.th;
+            if (a.completedOrder !== b.completedOrder) return b.completedOrder - a.completedOrder;
+            return b.startNumber - a.startNumber;
+        });
+        byAsc.forEach((p, i) => { p.points = i + 1; });
+
+        const byDesc = [...donePlayers].sort((a, b) => b.th - a.th || b.points - a.points);
+        const bestOverall = byDesc[0] || null;
+        const totalPoints = donePlayers.reduce((sum, p) => sum + p.points, 0);
+
+        const teamSummary = comp.teams.map((team, tIdx) => {
+            const teamEntries = donePlayers.filter(e => e.teamIdx === tIdx);
+            let teamH = 0, teamP = 0, teamRat = 0, teamPoints = 0;
             let bestPlayer = null;
 
-            team.players.filter(p => p.completed).forEach(pl => {
-                doneCount++;
-                teamH += pl.th;
-                teamP += pl.tp;
-                teamRat += pl.rat;
-                const entry = { name: pl.name, teamName: team.name, th: pl.th, tp: pl.tp, rat: pl.rat, points: 0 };
-                donePlayers.push(entry);
-                if (!bestPlayer || entry.th > bestPlayer.th) bestPlayer = entry;
+            teamEntries.forEach(entry => {
+                teamH += entry.th;
+                teamP += entry.tp;
+                teamRat += entry.rat;
+                teamPoints += entry.points;
+                if (!bestPlayer || entry.th > bestPlayer.th || (entry.th === bestPlayer.th && entry.points > bestPlayer.points)) {
+                    bestPlayer = entry;
+                }
             });
 
             return {
                 name: team.name,
-                doneCount,
+                doneCount: teamEntries.length,
                 totalCount: team.players.length,
+                points: teamPoints,
                 th: teamH,
                 tp: teamP,
                 rat: teamRat,
@@ -895,20 +1862,14 @@
             };
         });
 
-        const byAsc = [...donePlayers].sort((a, b) => a.th - b.th);
-        byAsc.forEach((p, i) => { p.points = i + 1; });
-
-        const byDesc = [...donePlayers].sort((a, b) => b.th - a.th || b.points - a.points);
-        const bestOverall = byDesc[0] || null;
-        const totalPoints = donePlayers.reduce((sum, p) => sum + p.points, 0);
-        const sortedTeams = [...teamSummary].sort((a, b) => b.th - a.th);
-
-        document.getElementById('report-subtitle').innerText = `${comp.teams.length} Mannschaften`;
-        document.getElementById('report-mode').innerText = document.getElementById('comp-mode').options[document.getElementById('comp-mode').selectedIndex].text;
-        document.getElementById('report-date').innerText = new Date().toLocaleDateString('de-DE');
+        const sortedTeams = [...teamSummary].sort((a, b) => b.points - a.points || b.th - a.th);
+        const locSuffix = comp.location ? ` · Spielort: ${comp.location}` : '';
+        document.getElementById('report-subtitle').innerText = `${comp.teams.length} Mannschaften${locSuffix}`;
+        document.getElementById('report-mode').innerText = MODE_LABELS[comp.mode] || comp.mode;
+        document.getElementById('report-date').innerText = comp.eventDate ? new Date(comp.eventDate).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
         document.getElementById('report-done-count').innerText = `${donePlayers.length} / ${totalRegistered}`;
         document.getElementById('report-best-overall').innerHTML = bestOverall
-            ? `${bestOverall.name} (${bestOverall.teamName}) – <strong>${bestOverall.th} Holz</strong> <span class="badge-best">TAGESBESTER</span>`
+            ? `${esc(bestOverall.name)} (${esc(bestOverall.teamName)}) – <strong>${bestOverall.th} Holz</strong> <span class="badge-best">TAGESBESTER</span>`
             : "noch kein Spiel abgeschlossen";
         document.getElementById('report-points-total').innerText = totalPoints;
 
@@ -918,12 +1879,13 @@
             teamBody.innerHTML += `
                 <tr>
                     <td><strong>${idx + 1}.</strong></td>
-                    <td><strong>${t.name}</strong></td>
+                    <td><strong>${esc(t.name)}</strong></td>
                     <td>${t.doneCount} / ${t.totalCount}</td>
+                    <td><strong>${t.points}</strong></td>
                     <td><strong>${t.th}</strong></td>
                     <td>${t.tp > 0 ? '+' : ''}${t.tp}</td>
                     <td>${t.rat}</td>
-                    <td>${t.bestPlayerName}</td>
+                    <td>${esc(t.bestPlayerName)}</td>
                 </tr>
             `;
         });
@@ -935,8 +1897,8 @@
             playerBody.innerHTML += `
                 <tr>
                     <td>${idx + 1}.</td>
-                    <td>${p.name}${isBest ? '<span class="badge-best">BESTE/R</span>' : ''}</td>
-                    <td>${p.teamName}</td>
+                    <td>${esc(p.name)}${isBest ? '<span class="badge-best">BESTE/R</span>' : ''}</td>
+                    <td>${esc(p.teamName)}</td>
                     <td><strong>${p.th}</strong></td>
                     <td>${p.tp > 0 ? '+' : ''}${p.tp}</td>
                     <td>${p.rat}</td>
@@ -945,36 +1907,311 @@
             `;
         });
 
-        document.getElementById('comp-hub').style.display = 'none';
-        document.getElementById('report-view').style.display = 'block';
+        showOnlyView('report-view');
+        saveState();
     }
 
     function backToHub() {
-        document.getElementById('report-view').style.display = 'none';
-        document.getElementById('comp-hub').style.display = 'block';
+        showOnlyView('comp-hub');
         renderHub();
+        saveState();
     }
 
     function openFinishModal(ctx) {
         pdfContext = ctx || 'single';
-        if (pdfContext === 'comp') openReportView();
+        if (pdfContext === 'comp') {
+            openReportView();
+            document.getElementById('final-comment-input').value = comp.comment || "";
+        } else if (activeCompRef) {
+            const pl = comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx];
+            document.getElementById('final-comment-input').value = pl.comment || "";
+        } else {
+            document.getElementById('final-comment-input').value = config.comment || "";
+        }
         document.getElementById('modal-overlay').style.display = 'flex';
     }
 
-    function generatePDF() {
+    async function generatePDF() {
         const comment = document.getElementById('final-comment-input').value || "Keine Anmerkungen.";
-        if (activeCompRef) {
+        if (pdfContext === 'comp') {
+            comp.comment = comment;
+            if (db && comp.eventId) {
+                try { await db.from('events').update({ comment }).eq('id', comp.eventId); } catch (e) {}
+            }
+        } else if (activeCompRef) {
             comp.teams[activeCompRef.teamIdx].players[activeCompRef.playerIdx].comment = comment;
+            await pushActiveCompGameToCloud(false);
+        } else {
+            config.comment = comment;
         }
+        saveState();
+
         document.querySelectorAll('.final-comment-text').forEach(el => { el.innerText = comment; });
         const dateStr = new Date().toISOString().slice(0, 10);
         if (pdfContext === 'comp') {
-            document.title = `${dateStr}_SKVB_Spielbericht_${comp.mode.replace('-', '_')}`;
+            const locPart = comp.location ? `_${comp.location.replace(/\s+/g, '_')}` : '';
+            document.title = `${dateStr}_SKVB_Spielbericht_${comp.mode.replace('-', '_')}${locPart}`;
         } else {
             document.title = `${dateStr}_${config.name}_${config.club}_${config.mode.replace('-', '_')}Wurf`;
         }
         document.getElementById('modal-overlay').style.display = 'none';
         window.print();
+    }
+
+    // --- VEREIN & STATISTIK ---
+    async function createCloudTeam() {
+        if (!db) return alert('Keine Cloud-Verbindung.');
+        const name = document.getElementById('new-team-name').value.trim();
+        const club = document.getElementById('new-team-club').value.trim() || 'SV Rogäsen';
+        if (!name) return alert('Bitte einen Mannschaftsnamen eingeben.');
+        try {
+            const { error } = await db.from('teams').insert({ name, club });
+            if (error) throw error;
+            document.getElementById('new-team-name').value = '';
+            await loadMasterData();
+        } catch (e) {
+            alert('Fehler beim Anlegen der Mannschaft.');
+        }
+    }
+
+    async function createCloudPlayer() {
+        if (!db) return alert('Keine Cloud-Verbindung.');
+        const name = document.getElementById('new-player-name').value.trim();
+        const teamId = document.getElementById('new-player-team').value || null;
+        if (!name) return alert('Bitte einen Namen eingeben.');
+        try {
+            const { error } = await db.from('players').insert({ name, team_id: teamId, active: true });
+            if (error) throw error;
+            document.getElementById('new-player-name').value = '';
+            await loadMasterData();
+        } catch (e) {
+            alert('Fehler beim Speichern des Keglers.');
+        }
+    }
+
+    async function deleteCloudTeam(id, name) {
+        if (!confirm(`Mannschaft "${name}" wirklich löschen? (Historische Ergebnisse bleiben erhalten.)`)) return;
+        await db.from('teams').delete().eq('id', id);
+        await loadMasterData();
+    }
+
+    async function deleteCloudPlayer(id, name) {
+        if (!confirm(`Kegler "${name}" aus der Stammliste entfernen? (Historische Ergebnisse bleiben erhalten.)`)) return;
+        await db.from('players').update({ active: false }).eq('id', id);
+        await loadMasterData();
+    }
+
+    function renderRosterList() {
+        const container = document.getElementById('roster-list');
+        if (!container) return;
+        if (!clubTeams.length && !clubPlayers.length) {
+            container.innerHTML = '<small style="color:#666;">Noch keine Mannschaften oder Kegler angelegt.</small>';
+            return;
+        }
+        let html = '';
+        clubTeams.forEach(t => {
+            const members = clubPlayers.filter(p => p.team_id === t.id);
+            html += `
+                <div class="roster-item">
+                    <div>
+                        <strong>${esc(t.name)}</strong> <small>(${esc(t.club)})</small><br>
+                        <small>${members.length ? members.map(m => `${esc(m.name)} <a href="#" onclick="deleteCloudPlayer('${m.id}','${esc(m.name)}');return false;" style="color:red;text-decoration:none;">[×]</a>`).join(' · ') : 'Keine Kegler zugeordnet'}</small>
+                    </div>
+                    <button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteCloudTeam('${t.id}','${esc(t.name)}')">Löschen</button>
+                </div>
+            `;
+        });
+        const unassigned = clubPlayers.filter(p => !p.team_id || !clubTeams.some(t => t.id === p.team_id));
+        if (unassigned.length) {
+            html += `<div class="roster-item"><div><strong>Ohne Mannschaft:</strong><br><small>${unassigned.map(m => `${esc(m.name)} <a href="#" onclick="deleteCloudPlayer('${m.id}','${esc(m.name)}');return false;" style="color:red;text-decoration:none;">[×]</a>`).join(' · ')}</small></div></div>`;
+        }
+        container.innerHTML = html;
+    }
+
+    async function loadStatisticsFromCloud() {
+        await loadMasterData();
+        if (!db) return;
+        try {
+            const { data, error } = await db
+                .from('games')
+                .select('*, events(event_type, mode, location, event_date, room_code)')
+                .eq('completed', true)
+                .order('updated_at', { ascending: false })
+                .limit(500);
+            if (error) throw error;
+            allStatsGames = (data || []).filter(g => g.events);
+
+            const locSel = document.getElementById('stat-filter-location');
+            const prevLoc = locSel.value;
+            const locs = Array.from(new Set(allStatsGames.map(g => (g.events.location || '').trim()).filter(Boolean))).sort();
+            locSel.innerHTML = '<option value="">Alle Spielorte</option>';
+            locs.forEach(l => { locSel.innerHTML += `<option value="${esc(l)}">${esc(l)}</option>`; });
+            locSel.value = prevLoc;
+
+            const pSel = document.getElementById('stat-filter-player');
+            const prevP = pSel.value;
+            const knownNames = new Set(clubPlayers.map(p => p.name.toLowerCase()));
+            const extraNames = Array.from(new Set(allStatsGames.map(g => g.player_name).filter(n => !knownNames.has(n.toLowerCase())))).sort();
+            pSel.innerHTML = '<option value="">Alle Kegler</option>';
+            clubPlayers.forEach(p => { pSel.innerHTML += `<option value="id:${p.id}">${esc(p.name)}</option>`; });
+            extraNames.forEach(n => { pSel.innerHTML += `<option value="name:${esc(n)}">${esc(n)} (Gast/Frei)</option>`; });
+            pSel.value = prevP;
+
+            renderStatistics();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function deleteHistoryGame(id) {
+        if (!confirm('Dieses gespeicherte Ergebnis wirklich löschen?')) return;
+        await db.from('games').delete().eq('id', id);
+        await loadStatisticsFromCloud();
+    }
+
+    function renderStatistics() {
+        const pFilter = document.getElementById('stat-filter-player').value;
+        const typeFilter = document.getElementById('stat-filter-type').value;
+        const modeFilter = document.getElementById('stat-filter-mode').value;
+        const locFilter = document.getElementById('stat-filter-location').value;
+
+        let selectedPlayerName = null;
+        let selectedPlayerId = null;
+        if (pFilter.startsWith('id:')) {
+            selectedPlayerId = pFilter.slice(3);
+            const found = clubPlayers.find(p => p.id === selectedPlayerId);
+            if (found) selectedPlayerName = found.name.toLowerCase();
+        } else if (pFilter.startsWith('name:')) {
+            selectedPlayerName = pFilter.slice(5).toLowerCase();
+        }
+
+        const filtered = allStatsGames.filter(g => {
+            if (selectedPlayerId) {
+                const matchId = g.player_id === selectedPlayerId;
+                const matchName = selectedPlayerName && g.player_name.toLowerCase() === selectedPlayerName;
+                if (!matchId && !matchName) return false;
+            } else if (selectedPlayerName && g.player_name.toLowerCase() !== selectedPlayerName) {
+                return false;
+            }
+            if (typeFilter && g.events.event_type !== typeFilter) return false;
+            if (modeFilter && g.events.mode !== modeFilter) return false;
+            if (locFilter && (g.events.location || '').trim() !== locFilter) return false;
+            return true;
+        });
+
+        const count = filtered.length;
+        const sumHolz = filtered.reduce((s, g) => s + (g.total_holz || 0), 0);
+        const sumPM = filtered.reduce((s, g) => s + (g.total_plus_minus || 0), 0);
+        const sumRat = filtered.reduce((s, g) => s + (g.ratten || 0), 0);
+        const bestHolz = count ? Math.max(...filtered.map(g => g.total_holz || 0)) : 0;
+
+        document.getElementById('stats-kpi-grid').innerHTML = `
+            <div class="kpi-box"><div>Spiele</div><div class="kpi-val">${count}</div></div>
+            <div class="kpi-box"><div>Ø Holz</div><div class="kpi-val">${count ? (sumHolz / count).toFixed(1) : '-'}</div></div>
+            <div class="kpi-box"><div>Bestwert</div><div class="kpi-val">${count ? bestHolz : '-'}</div></div>
+            <div class="kpi-box"><div>Ø Ratten (Ges.)</div><div class="kpi-val">${count ? (sumRat / count).toFixed(1) + ' (' + sumRat + ')' : '-'}</div></div>
+        `;
+
+        const dbGames = filtered.filter(g => g.events.mode === 'dreibahn' && (g.bohle_holz || g.schere_holz || g.classic_holz));
+        const dbBox = document.getElementById('stats-db-avg');
+        if (dbGames.length) {
+            const avgB = (dbGames.reduce((s, g) => s + (g.bohle_holz || 0), 0) / dbGames.length).toFixed(1);
+            const avgS = (dbGames.reduce((s, g) => s + (g.schere_holz || 0), 0) / dbGames.length).toFixed(1);
+            const avgC = (dbGames.reduce((s, g) => s + (g.classic_holz || 0), 0) / dbGames.length).toFixed(1);
+            dbBox.style.display = 'block';
+            dbBox.innerText = `Dreibahn-Schnitt (${dbGames.length} Spiele): Bohle Ø ${avgB} · Schere Ø ${avgS} · Classic Ø ${avgC} · Ø Stand ${(sumPM / count).toFixed(1)}`;
+        } else {
+            dbBox.style.display = 'none';
+        }
+
+        // Spielort-Tabelle
+        const locMap = new Map();
+        filtered.forEach(g => {
+            const loc = (g.events.location || '').trim() || 'Ohne Ortsangabe';
+            if (!locMap.has(loc)) locMap.set(loc, []);
+            locMap.get(loc).push(g);
+        });
+        const locBody = document.getElementById('stats-location-tbody');
+        locBody.innerHTML = '';
+        if (!locMap.size) {
+            locBody.innerHTML = '<tr><td colspan="5">Noch keine Daten für diese Auswahl</td></tr>';
+        } else {
+            Array.from(locMap.entries()).sort((a, b) => b[1].length - a[1].length).forEach(([loc, list]) => {
+                const avg = (list.reduce((s, x) => s + (x.total_holz || 0), 0) / list.length).toFixed(1);
+                const best = Math.max(...list.map(x => x.total_holz || 0));
+                const avgR = (list.reduce((s, x) => s + (x.ratten || 0), 0) / list.length).toFixed(1);
+                locBody.innerHTML += `<tr><td><strong>${esc(loc)}</strong></td><td>${list.length}</td><td><strong>${avg}</strong></td><td>${best}</td><td>${avgR}</td></tr>`;
+            });
+        }
+
+        // Verlaufs-Diagramm (chronologisch aufsteigend)
+        const chrono = [...filtered].sort((a, b) => {
+            const da = a.events.event_date || a.updated_at;
+            const dbDate = b.events.event_date || b.updated_at;
+            return da.localeCompare(dbDate) || (a.updated_at || '').localeCompare(b.updated_at || '');
+        });
+
+        const canvas = document.getElementById('stats-chart');
+        if (window.Chart && canvas) {
+            if (statsChartInstance) statsChartInstance.destroy();
+            statsChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: chrono.map(g => g.events.event_date ? new Date(g.events.event_date).toLocaleDateString('de-DE') : ''),
+                    datasets: [{
+                        label: 'Holz',
+                        data: chrono.map(g => g.total_holz || 0),
+                        borderColor: '#1f618d',
+                        backgroundColor: 'rgba(31, 97, 141, 0.15)',
+                        tension: 0.2,
+                        fill: true,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: (ctx) => {
+                                    const g = chrono[ctx.dataIndex];
+                                    const typ = g.events.event_type === 'training' ? 'Training' : (g.events.event_type === 'competition' ? 'Wettkampf' : 'Einzel');
+                                    return `${g.player_name} · ${typ}${g.events.location ? ' · ' + g.events.location : ''}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Historie-Tabelle
+        const histBody = document.getElementById('stats-history-tbody');
+        histBody.innerHTML = '';
+        if (!filtered.length) {
+            histBody.innerHTML = '<tr><td colspan="10">Noch keine abgeschlossenen Spiele gespeichert</td></tr>';
+        } else {
+            filtered.slice(0, 100).forEach(g => {
+                const d = g.events.event_date ? new Date(g.events.event_date).toLocaleDateString('de-DE') : '';
+                const typLabel = g.events.event_type === 'training' ? 'Training' : (g.events.event_type === 'competition' ? 'Wettkampf' : 'Einzel');
+                const pm = g.total_plus_minus || 0;
+                histBody.innerHTML += `
+                    <tr>
+                        <td>${d}</td>
+                        <td>${typLabel}</td>
+                        <td><strong>${esc(g.player_name)}</strong></td>
+                        <td>${esc(g.team_name)}</td>
+                        <td>${esc(g.events.location || '-')}</td>
+                        <td>${esc(g.events.mode)}</td>
+                        <td><strong>${g.total_holz}</strong></td>
+                        <td>${pm > 0 ? '+' : ''}${pm}</td>
+                        <td>${g.ratten}</td>
+                        <td><button type="button" class="btn-nav btn-sm" style="color:red;" onclick="deleteHistoryGame('${g.id}')">×</button></td>
+                    </tr>
+                `;
+            });
+        }
     }
 </script>
 </body>
