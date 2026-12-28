@@ -100,13 +100,13 @@
         .live-score-big { font-size: 1.7rem; font-weight: 900; color: #111; margin: 4px 0; }
         .progress-track { width: 100%; height: 9px; background: #dce4e8; border-radius: 999px; overflow: hidden; margin-top: 6px; }
         .progress-fill { height: 100%; background: var(--ok); transition: width 0.3s ease; }
-        .sb-big-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+        .sb-big-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
         .sb-big-card { border: 4px solid #111; border-radius: 18px; padding: 26px 12px; text-align: center; background: #111; color: #fff; }
         .sb-big-card.light { background: #f8f9fa; color: #111; }
         .sb-big-label { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
         .sb-big-value { font-size: 4.5rem; font-weight: 900; line-height: 1.05; margin-top: 10px; }
         .sb-sub-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; border: 2px solid #333; border-radius: 12px; padding: 12px; background: #fafafa; font-size: 1.1rem; font-weight: 700; }
-        @media (max-width: 580px) { .sb-big-grid { grid-template-columns: 1fr; } .sb-big-value { font-size: 3.8rem; } }
+        @media (max-width: 580px) { .sb-big-grid { grid-template-columns: 1fr; gap: 10px; } .sb-big-card { padding: 16px 10px; } .sb-big-value { font-size: 3.4rem; } }
         .note-banner { display: none; margin-bottom: 10px; padding: 10px 12px; border: 2px solid #333; border-radius: 8px; background: #fef9e7; font-weight: 700; font-size: 0.92rem; }
         .scroll-area { width: 100%; overflow-x: auto; border: 1px solid #000; }
         table { width: 100%; border-collapse: collapse; min-width: 600px; }
@@ -449,7 +449,7 @@
     </div>
 
     <div class="setup-footer">
-        SV Rogäsen e. V. • Pascale Kuhle<br>Version 25.2 <br>
+        SV Rogäsen e. V. • Pascale Kuhle<br>Version 25.3<br>
         <button type="button" class="btn-nav btn-sm" style="margin-top:8px;" onclick="openAppHomeQrModal()">📱 QR-Code für Startseite (zum Weitergeben)</button>
     </div>
 </div>
@@ -501,6 +501,7 @@
         <div class="sb-big-grid">
             <div class="sb-big-card light"><div class="sb-big-label">Aktueller Stand (+/-)</div><div class="sb-big-value" id="sb-pm">0</div></div>
             <div class="sb-big-card"><div class="sb-big-label">Wurf</div><div class="sb-big-value" id="sb-wurf">0 / 0</div></div>
+            <div class="sb-big-card light"><div class="sb-big-label">Letzter Wurf (Holz)</div><div class="sb-big-value" id="sb-last-throw">-</div></div>
         </div>
         <div class="sb-sub-bar"><div>Holz: <span id="sb-holz">0</span></div><div>Ratten: <span id="sb-ratten">0</span></div><div>Bahn: <span id="sb-lane">-</span></div></div>
     </div>
@@ -621,7 +622,6 @@
         </div>
     </div>
 </div>
-
 <script>
     const SUPABASE_URL = 'https://nnwznqqubruqodcnxrso.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_XhVh3LZrCBdYIwPxWcBPHg_FfuG5n6g';
@@ -1590,9 +1590,15 @@
             t.players.forEach((pl, pIdx) => {
                 const pOrder = buildOrder(comp.mode, pl.startLane || comp.start || 1);
                 const st = computePlayerStats(pl.throws || [], pOrder);
-                let thrownCount = 0; (pl.throws || []).forEach(v => { if (v !== "" && v !== null && v !== undefined) thrownCount++; });
+                let thrownCount = 0, lastThrow = null;
+                (pl.throws || []).forEach(v => {
+                    if (v !== "" && v !== null && v !== undefined && String(v).trim() !== "") {
+                        thrownCount++;
+                        lastThrow = String(v).trim();
+                    }
+                });
                 let currentLaneName = pOrder[0]?.n || '-'; st.rows.forEach(r => { if (r.act) currentLaneName = r.laneName; });
-                allPlayers.push({ ...pl, playerIdx: pIdx, liveKey: pl.gameId || `${tIdx}:${pIdx}`, displayNames: formatPlayerNames(pl), note: formatPlayerNote(pl), teamName: isEM ? (pl.clubName || 'Einzelstarter') : t.name, teamIdx: tIdx, th: pl.completed ? pl.th : st.th, tp: pl.completed ? pl.tp : st.tp, rat: pl.completed ? pl.rat : st.rat, thrownCount, currentLaneName });
+                allPlayers.push({ ...pl, playerIdx: pIdx, liveKey: pl.gameId || `${tIdx}:${pIdx}`, displayNames: formatPlayerNames(pl), note: formatPlayerNote(pl), teamName: isEM ? (pl.clubName || 'Einzelstarter') : t.name, teamIdx: tIdx, th: pl.completed ? pl.th : st.th, tp: pl.completed ? pl.tp : st.tp, rat: pl.completed ? pl.rat : st.rat, thrownCount, lastThrow, currentLaneName });
             });
         });
 
@@ -1616,6 +1622,11 @@
             pmEl.innerText = (p.tp > 0 ? '+' : '') + p.tp;
             pmEl.style.color = p.tp > 0 ? '#1e8449' : (p.tp < 0 ? '#c0392b' : '#111');
             document.getElementById('sb-wurf').innerText = `${p.thrownCount} / ${totalMaxThrows}`;
+            const lastEl = document.getElementById('sb-last-throw');
+            if (lastEl) {
+                lastEl.innerText = p.lastThrow !== null ? p.lastThrow : '-';
+                lastEl.style.color = p.lastThrow === '0' ? '#e74c3c' : '#111';
+            }
             document.getElementById('sb-holz').innerText = p.th;
             document.getElementById('sb-ratten').innerText = p.rat;
             document.getElementById('sb-lane').innerText = p.thrownCount > 0 ? p.currentLaneName : `Start: Bahn ${p.startLane || comp.start}`;
